@@ -2,25 +2,28 @@
 __pycache__/
 *.pyc
 *.pyo
+*.pyd
 
-# Virtual environment
+# Virtual environments
 .venv/
 venv/
 env/
 
-# Environment
+# Environment variables
 .env
 .env.*
 !.env.example
 
-# Database
+# Database files
 *.db
 *.db-*
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
 *.sqlite*
 
-# Credentials
+# Credentials and private keys
 *.key
 *.pem
 *.p12
@@ -28,8 +31,9 @@ secrets/
 credentials.json
 service-account.json
 
-# Operating system
+# macOS
 .DS_Store
+.AppleDouble
 
 # Logs
 *.log
@@ -40,7 +44,7 @@ logs/
 .coverage
 htmlcov/
 
-# Node
+# Node dependencies
 node_modules/
 
 # Backups
@@ -49,20 +53,6 @@ backups/
 
 # Duplicate repositories
 /Working-on/
-# Local database
-*.db
-*.db-shm
-*.db-wal
-*.sqlite3
-*.key
 
-# Environment
-.env
-.venv/
-__pycache__/
-
-# Duplicate repository
-Working-on/
-
-# macOS
-.DS_Store
+# VS Code local settings
+.vscode/settings.json

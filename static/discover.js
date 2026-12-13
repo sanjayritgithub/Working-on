@@ -94,11 +94,20 @@ function admitted(id) {
   el("browse").hidden = true;
   el("booking").hidden = false;
   el("modes").hidden = false;
-  seatMode(false);
+  seatMode(!!world);
   if (e.model) buildMap();
   else buildZones();
   draw();
-  window.scrollTo(0, 0);
+
+  if (world) {
+
+    frontView(true);
+
+  } else {
+
+    window.scrollTo(0, 0);
+  }
+
 }
 function choose(i) {
   e = showsById.get(i);
@@ -171,7 +180,25 @@ async function init() {
   if (openPanel || params.has("cat")) history.replaceState(null,"","/");
   try {
     world = await import("./world.js");
-    if (e.model < 3) world.build(e);
+
+    if (e.model < 3) {
+
+      world.build(e);
+
+      if (
+
+        document.body.classList.contains("book")
+
+        && !manualMap
+
+      ) {
+
+        seatMode(true);
+
+        frontView(true);
+      }
+    }
+
     draw();
   } catch (err) {
     console.warn(err);

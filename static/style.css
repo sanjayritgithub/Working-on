@@ -567,7 +567,15 @@ summary {
     font-size: 13px;
   }
 }
-#map .chair{min-width:56px;height:51px} #strip button{min-width:76px;height:52px} #sportsMenu {
+#map .chair{min-width:56px;height:51px} #strip button{min-width:76px;height:52px} 
+#cameraBar:not([hidden]){
+ display:flex;gap:6px;justify-content:center;
+ flex-wrap:wrap;margin:12px auto
+}
+#cameraBar button{padding:9px 13px;font-size:13px}
+#cameraBar #rowZoom{background:#784bea;color:white}
+#cameraBar button:disabled{opacity:.4}
+#sportsMenu {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
@@ -619,3 +627,24 @@ summary {
     padding: 7px 9px;
   }
 }
+
+#seatTags{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+#seatTags span{position:absolute;transform:translate(-50%,-50%);background:#100e20ed;color:white;white-space:pre;text-align:center;font:600 10px/14px system-ui;border-radius:6px;padding:2px 4px}
+#mini{width:148px;height:74px;background:#100f21;border-radius:10px}
+#mini[hidden]{display:none}
+#chooseMatrix,#map .chair[aria-pressed=true]{background:#56edaf;color:#092319}
+#map .chair:not(:disabled){border:1px solid #56edaf}
+#map .chair[aria-label*="accessible"]:not(:disabled){border:2px solid #59afff}
+#map .aisle{margin-left:32px}
+#groupBudget{width:148px}
+dialog:has(#views){width:min(95vw,960px);max-width:95vw}
+#views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#views button{white-space:normal;border-radius:14px;padding:8px;font-size:14px}
+#views img{display:block;width:100%;border-radius:10px;margin-bottom:10px}
+
+#scene .povCompass:not([hidden]){position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;z-index:12;background:#0a0c1ee6;padding:8px;border-radius:15px;width:max-content;max-width:96%;color:white;font:600 12px system-ui}
+.povCompass label{display:flex;align-items:center;gap:4px}
+#scene .povCompass input{padding:0;width:clamp(68px,10vw,140px);accent-color:#63edc3;touch-action:none}
+#scene .povCompass button{padding:6px 10px;font-size:12px}
+#scene .povCompass button:last-child{color:#61edbd}
+body.viewing #hero:has(.povCompass:not([hidden])) #controls{display:none}

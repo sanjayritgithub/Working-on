@@ -1,124 +1,674 @@
-const rowName = (r) => Object.values(e.seats).find((s) => s.r === r).row;
+// SeatVerse grid A-first v1
+
+/* ==========================================
+   SEATVERSE SEATING MATRIX
+   ROW A NEAREST THE SCREEN
+   ROW J AT THE BACK
+========================================== */
+
+
+/* ==========================================
+   GET ROW NAME
+========================================== */
+
+function rowName(r) {
+  const seat = Object.values(
+    e.seats
+  ).find(
+    (s) => Number(s.r) === Number(r)
+  );
+
+  return (
+    seat?.row ||
+    String.fromCharCode(65 + Number(r))
+  );
+}
+
+
+/* ==========================================
+   SORT ROWS AND SEATS IN ASCENDING ORDER
+========================================== */
+
+function gridRows() {
+  const rows = new Map();
+
+  for (
+    const [id, seat] of
+    Object.entries(e.seats)
+  ) {
+    const r = Number(seat.r);
+
+    if (!rows.has(r)) {
+      rows.set(r, []);
+    }
+
+    rows.get(r).push({
+      ...seat,
+      id
+    });
+  }
+
+  // Seat numbers from left to right
+  // 1, 2, 3, 4 ... 20
+
+  for (const seats of rows.values()) {
+    seats.sort(
+      (a, b) => a.c - b.c
+    );
+  }
+
+  // Row A first and Row J last
+
+  return [...rows].sort(
+    ([a], [b]) => a - b
+  );
+}
+
+
+/* ==========================================
+   BUILD COMPLETE SEATING MATRIX
+========================================== */
+
 function buildMap() {
-  el("map").classList.toggle("curved", e.model === 2);
-  const labels = Array.from({ length: e.rows }, (_, r) => rowName(r));
-  el("row").innerHTML = labels
-    .map(
-      (name, r) =>
-        `<option value="${r}">${name} · ${money(e.seats[name + 1].price)}</option>`,
-    )
-    .join("");
-  el("map").innerHTML = labels
-    .slice()
-    .reverse()
-    .map((name, index) => {
-      const r = e.rows - 1 - index;
-      let seat = e.seats[name + 1],
-        prev = index ? e.seats[labels[r + 1] + 1] : null;
-      return (
-        (prev?.tier !== seat.tier
-          ? `<div class="tier">${seat.tier} · ${money(seat.price)}</div>`
-          : "") +
-        `<div class="seatrow" id="line${r}"><b>${name}</b>` +
-        Array.from({ length: e.cols }, (_, c) => {
-          let id = name + (c + 1),
-            s = e.seats[id],
-            hint =
-              id +
-              " · " +
-              money(s.price) +
-              (s.access ? " accessible" : s.limited ? " side view" : "");
-          if (!e.model && s.block !== +el("sector").value) return "";
-          const aisle = e.model && c && s.block !== e.seats[name + c].block;
-          return `<button style="--sag:${(c - 5.5) ** 2 * 0.78}px;--tilt:${(c - 5.5) * 2.5}deg" class="chair ${aisle ? "aisle" : ""}" data-id="${id}" title="${hint}" aria-label="${hint}" aria-pressed="false">${id}<small style="display:block;pointer-events:none">₹${s.price}</small>${s.access ? "♿" : s.limited ? "!" : ""}</button>`;
-        }).join("") +
-        "</div>"
-      );
-    })
-    .join("");
-  el("map").scrollTop = 0;
-  el("map").scrollLeft = 0;
-  hint();
-  el("map").onclick = (ev) => {
-    let id = ev.target.dataset.id;
-    if (id) pick(id);
-  };
-  el("row").onchange = () => {
-    scrollMap();
-    overview();
-  };
-}
-function scrollMap(id) {
-  let panel = el("map"),
-    line = el("line" + el("row").value);
-  panel.scrollTop = line.offsetTop - 48;
-  if (id) {
-    let button = line.querySelector('[data-id="' + id + '"]');
-    panel.scrollLeft = button.offsetLeft - panel.clientWidth / 2;
-  } else panel.scrollLeft = 0;
-}
-function draw() {
-  if (e.model >= 3) return;
-  if (!e.model) return drawZones();
-  if (viewing) syncPicker();
-  world?.color(busy, picks);
-  el("preview").hidden = !picks.length || viewing || !world;
-  el("next").hidden = !viewing || picks.length < 2;
-  let old = draw.last || new Set();
-  const changed = new Set([...old, ...busy, ...picks]);
-  for (const id of changed) {
-    let b = el("map").querySelector('[data-id="' + id + '"]');
-    if (!b) continue;
-    b.disabled = busy.has(id);
-    b.setAttribute("aria-pressed", String(picks.includes(id)));
+  if (!e?.model || e.model >= 3) {
+    return;
   }
-  draw.last = new Set([...busy, ...picks]);
-  let total = picks.reduce((n, id) => n + e.seats[id].price, 0) + addOnTotal();
-  el("summary").textContent = picks.length
-    ? picks.map((id) => id + " " + money(e.seats[id].price)).join("  +  ") +
-      "   ·   Total " +
-      money(total)
-    : "Pick up to 6 seats";
-  el("reserve").disabled = !picks.length;
-}
-function best() {
-  const n = +el("party").value,
-    name = rowName(+el("row").value),
-    choices = [];
-  for (let c = 0; c <= e.cols - n; c++) {
-    const group = Array.from({ length: n }, (_, j) => name + (c + j + 1));
-    if (
-      group.every(
-        (id) =>
-          !busy.has(id) &&
-          !e.seats[id].access &&
-          e.seats[id].block === e.seats[group[0]].block &&
-          (e.model || e.seats[id].block === +el("sector").value),
+
+  const map = el("map");
+
+  const select = el("row");
+
+  // Remove previously rendered seats
+
+  map.replaceChildren();
+
+  select.replaceChildren();
+
+  // Ensure ascending row order
+
+  map.dataset.order = "A-first";
+
+  map.style.display = "block";
+
+  // Curved seating for comedy and theatre
+
+  map.classList.toggle(
+    "curved",
+    e.model === 2
+  );
+
+  // Ensure screen is always above Row A
+
+  map.before(el("stage"));
+
+  let previous = "";
+
+
+  /* ========================================
+     GENERATE ROWS
+  ======================================== */
+
+  for (const [r, seats] of gridRows()) {
+    const name = rowName(r);
+
+    const first = seats[0];
+
+
+    // Row dropdown
+
+    select.add(
+      new Option(
+        name +
+        " · " +
+        money(first.price),
+        r
       )
-    )
-      choices.push({ group, score: Math.abs(c + n / 2 - e.cols / 2) });
+    );
+
+
+    // Price section heading
+
+    const title =
+      first.tier +
+      " · " +
+      money(first.price);
+
+    if (title !== previous) {
+      const tier =
+        document.createElement("div");
+
+      tier.className = "tier";
+
+      tier.textContent = title;
+
+      map.append(tier);
+
+      previous = title;
+    }
+
+
+    // Create row container
+
+    const line =
+      document.createElement("div");
+
+    line.className = "seatrow";
+
+    line.id = "line" + r;
+
+
+    // Row letter
+
+    const letter =
+      document.createElement("b");
+
+    letter.textContent = name;
+
+    line.append(letter);
+
+
+    /* ======================================
+       INDIVIDUAL SEATS
+    ====================================== */
+
+    seats.forEach((seat, index) => {
+      const button =
+        document.createElement("button");
+
+      button.type = "button";
+
+      button.className = "chair";
+
+
+      // Walking aisle
+
+      if (
+        index &&
+        seats[index - 1].block !== seat.block
+      ) {
+        button.classList.add("aisle");
+      }
+
+
+      // Seat information
+
+      button.dataset.id = seat.id;
+
+      button.dataset.row = r;
+
+      button.dataset.tier = seat.tier;
+
+
+      // Curved seating calculation
+
+      const x =
+        seat.c - (e.cols - 1) / 2;
+
+      button.style.setProperty(
+        "--sag",
+        x * x * 0.78 + "px"
+      );
+
+      button.style.setProperty(
+        "--tilt",
+        x * 2.5 + "deg"
+      );
+
+
+      // Hover information
+
+      button.title =
+        seat.id +
+        " · " +
+        money(seat.price) +
+        (
+          seat.access
+            ? " accessible"
+            : seat.limited
+              ? " side view"
+              : ""
+        );
+
+      button.setAttribute(
+        "aria-label",
+        button.title
+      );
+
+
+      // Ticket price
+
+      const price =
+        document.createElement("small");
+
+      price.style.display = "block";
+
+      price.style.pointerEvents = "none";
+
+      price.textContent = money(
+        seat.price
+      );
+
+
+      // Seat number and price
+
+      button.append(
+        seat.id,
+        price,
+        seat.access
+          ? "♿"
+          : seat.limited
+            ? "!"
+            : ""
+      );
+
+      line.append(button);
+    });
+
+
+    // Add complete row to the matrix
+
+    map.append(line);
   }
-  if (!choices.length) return notify("Try another row");
-  picks = choices.sort((a, b) => a.score - b.score)[0].group;
-  scrollMap(picks[0]);
-  showView(picks[0]);
+
+
+  /* ========================================
+     RESET SCROLL POSITION
+  ======================================== */
+
+  map.scrollTop = 0;
+
+  map.scrollLeft = 0;
+
+
+  /* ========================================
+     SEAT CLICK HANDLER
+  ======================================== */
+
+  map.onclick = (event) => {
+    const button = event.target.closest(
+      "button[data-id]"
+    );
+
+    if (
+      button &&
+      !button.disabled
+    ) {
+      pick(button.dataset.id);
+    }
+  };
+
+
+  /* ========================================
+     ROW DROPDOWN HANDLER
+  ======================================== */
+
+  select.onchange = () => {
+    scrollMap();
+
+    if (viewing && world) {
+      focusRow(
+        Number(select.value)
+      );
+    }
+  };
+
+
+  // Initialise seating status
+
+  hint();
+
   draw();
 }
+
+
+/* ==========================================
+   SCROLL TO SELECTED ROW AND SEAT
+========================================== */
+
+function scrollMap(id) {
+  const map = el("map");
+
+  const line = el(
+    "line" + el("row").value
+  );
+
+  if (!line) return;
+
+  map.scrollTop = Math.max(
+    0,
+    line.offsetTop - 48
+  );
+
+  const button = [
+    ...line.querySelectorAll(".chair")
+  ].find(
+    (button) =>
+      button.dataset.id === id
+  );
+
+  if (button) {
+    map.scrollLeft =
+      button.offsetLeft -
+      (
+        map.clientWidth -
+        button.offsetWidth
+      ) / 2;
+  }
+}
+
+
+/* ==========================================
+   UPDATE BOOKING AND SEAT COLOURS
+========================================== */
+
+function draw() {
+  if (!e) return;
+
+
+  // Update mini-map
+
+  if (typeof studio !== "undefined") {
+    studio.update();
+  }
+
+
+  // Stadium uses separate booking logic
+
+  if (e.model >= 3) {
+    return;
+  }
+
+
+  // Concert standing blocks
+
+  if (!e.model) {
+    return drawZones();
+  }
+
+
+  // Update 3D seat inspector
+
+  if (viewing) {
+    syncPicker();
+  }
+
+
+  // Synchronise 3D colours
+
+  world?.color(
+    busy,
+    picks
+  );
+
+
+  // Preview button
+
+  el("preview").hidden =
+    !picks.length ||
+    viewing ||
+    !world;
+
+
+  // Next selected seat button
+
+  el("next").hidden =
+    !viewing ||
+    picks.length < 2;
+
+
+  /* ========================================
+     UPDATE ALL SEATS
+  ======================================== */
+
+  const buttons =
+    el("map").querySelectorAll(".chair");
+
+  for (const button of buttons) {
+    const id = button.dataset.id;
+
+    const selected =
+      picks.includes(id);
+
+    const booked =
+      busy.has(id);
+
+
+    // Disable booked seats
+
+    button.disabled = booked;
+
+
+    // Update selection status
+
+    button.setAttribute(
+      "aria-pressed",
+      String(selected)
+    );
+
+
+    button.classList.toggle(
+      "selected",
+      selected
+    );
+
+
+    button.classList.toggle(
+      "booked",
+      booked
+    );
+
+
+    // Highlight current camera position
+
+    button.classList.toggle(
+      "camera-seat",
+      viewing && focusId === id
+    );
+  }
+
+
+  /* ========================================
+     CALCULATE TOTAL AMOUNT
+  ======================================== */
+
+  const seatTotal = picks.reduce(
+    (sum, id) =>
+      sum + e.seats[id].price,
+    0
+  );
+
+  const total =
+    seatTotal + addOnTotal();
+
+
+  // Update checkout summary
+
+  el("summary").textContent =
+    picks.length
+      ? picks
+          .map(
+            (id) =>
+              id +
+              " " +
+              money(e.seats[id].price)
+          )
+          .join(" + ") +
+        " · Total " +
+        money(total)
+      : "Pick up to 6 seats";
+
+
+  // Enable or disable reservation
+
+  el("reserve").disabled =
+    !picks.length;
+}
+
+
+/* ==========================================
+   FIND BEST ADJACENT SEATS
+========================================== */
+
+function best() {
+  const n = Number(
+    el("party").value
+  );
+
+  const r = Number(
+    el("row").value
+  );
+
+  const seats =
+    gridRows().find(
+      ([index]) => index === r
+    )?.[1] || [];
+
+  let result = null;
+
+  let score = Infinity;
+
+
+  // Validate number of customers
+
+  if (
+    !Number.isInteger(n) ||
+    n < 1 ||
+    n > 6
+  ) {
+    return;
+  }
+
+
+  /* ========================================
+     SEARCH FOR ADJACENT SEATS
+  ======================================== */
+
+  for (
+    let i = 0;
+    i + n <= seats.length;
+    i++
+  ) {
+    const group = seats.slice(
+      i,
+      i + n
+    );
+
+    const first = group[0];
+
+
+    // Avoid booked seats, accessible seats,
+    // limited views and walking aisles
+
+    const invalid = group.some(
+      (seat, index) =>
+        busy.has(seat.id) ||
+        seat.access ||
+        seat.limited ||
+        seat.block !== first.block ||
+        Number(seat.c) !==
+          Number(first.c) + index
+    );
+
+    if (invalid) {
+      continue;
+    }
+
+
+    // Prefer centre seats
+
+    const distance = Math.abs(
+      Number(first.c) +
+      n / 2 -
+      e.cols / 2
+    );
+
+    if (distance < score) {
+      score = distance;
+
+      result = group.map(
+        (seat) => seat.id
+      );
+    }
+  }
+
+
+  // No available adjacent seats
+
+  if (!result) {
+    return notify(
+      "Try another row"
+    );
+  }
+
+
+  // Confirm replacement of existing selection
+
+  if (
+    picks.length &&
+    !confirm(
+      "Replace selection with " +
+      result.join(", ") +
+      "?"
+    )
+  ) {
+    return;
+  }
+
+
+  // Select recommended seats
+
+  picks = result;
+
+
+  // Scroll to recommended seat
+
+  scrollMap(picks[0]);
+
+
+  // Update 3D camera
+
+  if (viewing) {
+    inspectSeat(picks[0]);
+
+  } else {
+    hint(picks[0]);
+  }
+
+  draw();
+}
+
+
+/* ==========================================
+   SEAT INFORMATION AND PRICE
+========================================== */
+
 function hint(id) {
-  if (!e.model) return;
-  const s = e.seats[id];
-  el("hint").textContent = s
-    ? id +
-      " · " +
-      s.tier +
-      " · " +
-      money(s.price) +
-      (busy.has(id)
-        ? " · Taken"
-        : s.access
-          ? " · Accessible"
-          : s.limited
-            ? " · Side view"
-            : "")
-    : "Select a seat for its price · A is nearest the front";
+  if (!e?.model) {
+    return;
+  }
+
+  const seat = e.seats[id];
+
+  el("hint").textContent =
+    seat
+      ? id +
+        " · " +
+        seat.tier +
+        " · " +
+        money(seat.price) +
+        (
+          busy.has(id)
+            ? " · Taken"
+            : seat.access
+              ? " · Accessible"
+              : seat.limited
+                ? " · Side view"
+                : ""
+        ) +
+        (
+          picks.includes(id)
+            ? " · Selected"
+            : ""
+        )
+      : "Row A is closest to the front · Select a seat";
 }

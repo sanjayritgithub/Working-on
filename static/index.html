@@ -6,7 +6,9 @@
   /><title>SeatVerse · Bengaluru</title
   ><link rel="stylesheet" href="/static/base.css" />
   <link rel="stylesheet" href="/static/style.css" />
+  <link rel="manifest" href="/static/site.webmanifest"><meta name="theme-color" content="#161126">
   <header id="pageTop">
+  <select id="locale" aria-label="Language" onchange="localStorage.svLanguage=this.value;location.reload()"><option value="0">English</option><option value="1">ಕನ್ನಡ</option><option value="2">हिन्दी</option></select>
     <b><i>◒</i> SeatVerse</b><button id="city" onclick="cities()"></button
     ><button id="account" onclick="account()">Sign in</button
     ><button onclick="wishlist()">Saved</button
@@ -28,11 +30,6 @@
     <section id="hero">
       <div id="pitch" hidden></div>
       <div id="scene"></div>
-      <div id="wideLens" class="lens" hidden>
-        <button onclick="lens(0.5)">0.5×</button
-        ><button onclick="lens(1)">1×</button
-        ><button onclick="lens(2)">2×</button>
-      </div>
       <article>
         <small id="category"></small>
         <h1 id="title"></h1>
@@ -47,32 +44,19 @@
     </section>
     
 <div id="cameraBar" hidden>
-
-  <button onclick="frontView()">
-    Front view
-  </button>
-
-  <button onclick="overview()">
-    Full map
-  </button>
-
-  <button onclick="moveRow(-1)">
-    ← Previous
-  </button>
-
-  <button
-    id="rowZoom"
-    onclick="moveRow(0)"
-  >
-    Zoom in
-  </button>
-
-  <button onclick="moveRow(1)">
-    Next →
-  </button>
-
+<button id="chooseMatrix" onclick="chooseMatrix()">Explore rows</button>
+<button id="backSeat" onclick="studio.back()" disabled>Previous seat</button>
+<button id="pair" onclick="studio.compareViews()" disabled>Compare last two</button>
+<canvas id="mini" width="320" height="160" aria-label="Seat map. Yellow marks your view, green marks your tickets" hidden></canvas>
+<button onclick="openPhoto()">360° photo</button>
+<input type="number" id="maxCost" min="1" placeholder="Budget ₹" style="width:110px">
+<button onclick="recommend()">Recommend</button><button onclick="learn()">Like view</button>
+  <button onclick="frontView()">All seats</button>
+  <button onclick="overview()">Full map</button>
+  <button onclick="moveRow(-1)">← Previous</button>
+  <button id="rowZoom" onclick="moveRow(0)">Zoom in</button>
+  <button onclick="moveRow(1)">Next →</button>
 </div>
-
 <section id="inspector" hidden></section>
     <div id="browse">
       <div class="line">
@@ -109,7 +93,9 @@
               <option>6</option>
             </select></label
           >
-          <button onclick="best()">Find adjacent seats</button
+          <button onclick="best()">Together in this row</button>
+<input id="groupBudget" type="number" min="1" placeholder="Group budget ₹" aria-label="Total ticket budget excluding extras">
+<button onclick="studio.together()">Best group across rows</button
           ><select
             aria-label="Seat section"
             id="sector"
@@ -125,8 +111,8 @@
         </p>
 
         <div id="hint">Scroll across for more seats ↔</div>
-        <div id="map"></div>
-        <div id="stage"></div>
+        <div id="stage"></div><div id="map"></div>
+        
       </section>
       <div id="extras">
         <label
@@ -213,5 +199,5 @@
   <script src="/static/account.js"></script>
   <script src="/static/map.js"></script>
   <script src="/static/floor.js"></script>
-  <script defer src="/static/feed.js"></script><script src="/static/app.js"></script>
+  <script defer src="/static/feed.js"></script><script src="/static/studio.js"></script><script src="/static/app.js"></script><script src="/static/next.js"></script>
 </html>

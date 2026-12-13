@@ -57,13 +57,13 @@ function drawZones() {
 function picker(r) {
   const row = r ?? e.seats[focusId]?.r ?? Math.floor(e.rows / 2);
   el("inspector").innerHTML =
-    `<div class="line"><label>Row <select id="viewRow" onchange="picker(+this.value)">${Array.from({ length: e.rows }, (_, i) => `<option value="${i}" ${i === row ? "selected" : ""}>${rowName(i)}</option>`).join("")}</select></label><span>Tap a number to preview · Your tickets stay unchanged</span></div>
+    `<div class="line"><label>Row <select id="viewRow" onchange="focusRow(+this.value)">${Array.from({ length: e.rows }, (_, i) => `<option value="${i}" ${i === row ? "selected" : ""}>${rowName(i)}</option>`).join("")}</select></label><span>Tap a seat to select or remove it</span></div>
  <div id="strip">${Object.entries(e.seats)
    .filter(([id, s]) => s.r === row)
    .sort((a, b) => a[1].c - b[1].c)
    .map(
      ([id, s]) =>
-       `<button data-seat="${id}" onclick="inspectSeat('${id}')" title="${id} · ${money(s.price)}">${id}<br>₹${s.price}</button>`,
+       `<button data-seat="${id}" onclick="pick('${id}')" title="${id} · ${money(s.price)}">${id}<br>₹${s.price}</button>`,
    )
    .join("")}</div>
  <div class="line"><b id="focusPrice"></b><div><button id="swap" onclick="swapSeat()">Replace last seat</button> <button id="add" onclick="toggleFocus()"></button></div></div>`;
@@ -101,7 +101,7 @@ function inspectSeat(id) {
   if (b) el("strip").scrollLeft = b.offsetLeft - el("strip").clientWidth / 2;
 }
 function swapSeat() {
-  if (!picks.length || !focusId || busy.has(focusId)) return;
+  if (!picks.length || !focusId || picks.includes(focusId) || busy.has(focusId)) return;
   picks[picks.length - 1] = focusId;
   draw();
 }
