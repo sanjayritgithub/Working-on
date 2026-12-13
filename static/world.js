@@ -12,6 +12,7 @@ let scene,
   goal,
   target,
   look = new T.Vector3(),
+<<<<<<< HEAD
   frame,
   room = null,
   yaw = 0,
@@ -24,6 +25,10 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // false: keep the direction you were already looking
 const AIM_SCREEN_ON_JUMP = true;
 
+=======
+  frame;
+const v = (...a) => new T.Vector3(...a);
+>>>>>>> cf61b8a2376d1697d737f6c14610487861b803de
 function animate() {
   cancelAnimationFrame(frame);
   const k = matchMedia("(prefers-reduced-motion:reduce)").matches ? 1 : 0.105;
@@ -37,6 +42,7 @@ function animate() {
 let current = null,
   zones = [],
   backs;
+<<<<<<< HEAD
 
 /* ---------- hint label only (no buttons) ---------- */
 if (getComputedStyle(host).position === "static") host.style.position = "relative";
@@ -95,6 +101,20 @@ export function overview() {
   }
 
   let s = e.model === 0 ? 1 : 0.34;
+=======
+export function overview() {
+  current = null;
+  cam.zoom = 1;
+  scene.children
+    .filter((o) => o.userData.label)
+    .forEach((o) => (o.visible = true));
+  cam.fov = 54;
+  cam.updateProjectionMatrix();
+
+  let s = e.model === 0 ? 1 : 0.34,
+    mobile = host.clientWidth < 740,
+    book = document.body.classList.contains("book");
+>>>>>>> cf61b8a2376d1697d737f6c14610487861b803de
   goal = v(30 * s, 42 * s, 60 * s).multiplyScalar(mobile ? 1.6 : 1);
   target = v(
     book ? 0 : mobile ? 0 : -22 * s,
@@ -113,18 +133,29 @@ export function overview() {
   }
   animate();
 }
+<<<<<<< HEAD
 
+=======
+>>>>>>> cf61b8a2376d1697d737f6c14610487861b803de
 new ResizeObserver(() => {
   if (!e || !host.clientWidth) return;
   cam.aspect = host.clientWidth / host.clientHeight;
   cam.updateProjectionMatrix();
   renderer.setSize(host.clientWidth, host.clientHeight);
+<<<<<<< HEAD
   if (current) applyView();
   else overview();
 }).observe(host);
 
 function pos(seat) {
   const { r, c } = seat;
+=======
+  if (current) preview(current);
+  else overview();
+}).observe(host);
+function pos({ r, c }) {
+  const seat = e.seats[ids[r * e.cols + c]];
+>>>>>>> cf61b8a2376d1697d737f6c14610487861b803de
   const x =
     c -
     (e.cols - 1) / 2 +
@@ -140,6 +171,7 @@ function pos(seat) {
     r * 1.15 + (e.model === 1 ? 6 : 2),
   );
 }
+<<<<<<< HEAD
 
 function eyePos(id) {
   return e.model
@@ -163,21 +195,43 @@ function applyView(instant = false) {
 }
 
 function aimScreen() {
+=======
+export function preview(id) {
+  yaw = 0;
+  current = id;
+  scene.children
+    .filter((o) => o.userData.label)
+    .forEach((o) => (o.visible = false));
+  goal = e.model
+    ? pos(e.seats[id]).add(v(0, 1.34, 0))
+    : v(e.seats[id].x, 1.75, e.seats[id].z);
+>>>>>>> cf61b8a2376d1697d737f6c14610487861b803de
   const [w, h, z] = [
     [32, 14.72, -6.6],
     [18, 8.28, -6.7],
     [9, 4.14, -6.7],
   ][e.model];
+<<<<<<< HEAD
   const t = v(0, 1 + h / 2, z);
   const d = t.clone().sub(goal);
   yaw = Math.atan2(d.x, -d.z);
   pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
   const forward = d.clone().normalize();
   const right = forward.clone().cross(v(0, 1, 0)).normalize();
+=======
+  target = v(0, 1 + h / 2, z);
+  // Project each corner at the actual eye position. Allow margin for controls.
+  const forward = target.clone().sub(goal).normalize();
+  const right = forward
+    .clone()
+    .cross(v(0, 1, 0))
+    .normalize();
+>>>>>>> cf61b8a2376d1697d737f6c14610487861b803de
   const up = right.clone().cross(forward);
   let tan = 0;
   for (const x of [-w / 2, w / 2])
     for (const y of [1, 1 + h]) {
+<<<<<<< HEAD
       const dd = v(x, y, z).sub(goal),
         depth = Math.max(dd.dot(forward), 0.1);
       tan = Math.max(
@@ -222,6 +276,24 @@ window.lookAt = lookAt;
 
 export function color(busy, picks) {
   busySeats = busy || new Set();
+=======
+      const d = v(x, y, z).sub(goal),
+        depth = d.dot(forward);
+      tan = Math.max(
+        tan,
+        Math.abs(d.dot(right)) / (depth * cam.aspect),
+        Math.abs(d.dot(up)) / depth,
+      );
+    }
+  cam.fov = Math.min(
+    135,
+    Math.max(47, (2 * Math.atan(tan * 1.18) * 180) / Math.PI),
+  );
+  cam.updateProjectionMatrix();
+  animate();
+}
+export function color(busy, picks) {
+>>>>>>> cf61b8a2376d1697d737f6c14610487861b803de
   if (!e.model) {
     zones.forEach((o) => {
       o.material.emissive.set(picks.includes(o.name) ? 0x645944 : 0x000000);
@@ -247,7 +319,10 @@ export function color(busy, picks) {
   backs.instanceColor = chairs.instanceColor;
   animate();
 }
+<<<<<<< HEAD
 
+=======
+>>>>>>> cf61b8a2376d1697d737f6c14610487861b803de
 export function build(event) {
   if (scene)
     scene.traverse((o) => {
@@ -257,7 +332,10 @@ export function build(event) {
       o.dispose?.();
     });
   e = event;
+<<<<<<< HEAD
   room = null;
+=======
+>>>>>>> cf61b8a2376d1697d737f6c14610487861b803de
   scene = new T.Scene();
   scene.add(new T.HemisphereLight(0xffeeff, 0x653194, 2));
   let light = new T.DirectionalLight(0xffddee, 2);
@@ -290,6 +368,10 @@ export function build(event) {
     true,
   );
   if (e.model === 1) {
+<<<<<<< HEAD
+=======
+    // Procedural pre-show title card. No external artwork.
+>>>>>>> cf61b8a2376d1697d737f6c14610487861b803de
     const canvas = document.createElement("canvas");
     canvas.width = 1600;
     canvas.height = 736;
@@ -430,7 +512,11 @@ export function build(event) {
   );
   if (e.model) {
     for (let row = 0; row < e.rows; row++) {
+<<<<<<< HEAD
       let p = pos({ r: row, c: 0, block: (e.blocks.length - 1) / 2 });
+=======
+      let p = pos({ r: row, c: 0 });
+>>>>>>> cf61b8a2376d1697d737f6c14610487861b803de
       if (e.model === 2) {
         const radius = 9 + row * 1.12;
         const arc = 6.55 / radius;
@@ -493,6 +579,7 @@ export function build(event) {
   });
   scene.add(backs);
   scene.add(chairs);
+<<<<<<< HEAD
 
   /* theatre shell: walls, ceiling, lights (shown only inside a seat) */
   {
@@ -532,10 +619,13 @@ export function build(event) {
     scene.add(room);
   }
 
+=======
+>>>>>>> cf61b8a2376d1697d737f6c14610487861b803de
   cam.position.set(0, 64, 96);
   overview();
   color(new Set(), []);
 }
+<<<<<<< HEAD
 
 /* ---------- seat picking helpers ---------- */
 function seatAt(ev) {
@@ -553,6 +643,8 @@ function seatAt(ev) {
 }
 
 /* ---------- overview click / hover ---------- */
+=======
+>>>>>>> cf61b8a2376d1697d737f6c14610487861b803de
 renderer.domElement.onclick = (ev) => {
   if (current || !document.body.classList.contains("viewing")) return;
   let b = renderer.domElement.getBoundingClientRect();
@@ -571,6 +663,7 @@ renderer.domElement.onclick = (ev) => {
   let hit = ray.intersectObjects([chairs, backs])[0];
   if (hit) window.pick(ids[hit.instanceId]);
 };
+<<<<<<< HEAD
 
 let hoverFrame;
 renderer.domElement.addEventListener("pointermove", (ev) => {
@@ -678,3 +771,55 @@ window.addEventListener("keydown", (ev) => {
   else return;
   applyView(true);
 });
+=======
+let hoverFrame;
+renderer.domElement.addEventListener("pointermove", (ev) => {
+  if (current || !document.body.classList.contains("viewing") || hoverFrame)
+    return;
+  hoverFrame = requestAnimationFrame(() => {
+    hoverFrame = 0;
+    const b = renderer.domElement.getBoundingClientRect();
+    ray.setFromCamera(
+      {
+        x: (2 * (ev.clientX - b.left)) / b.width - 1,
+        y: 1 - (2 * (ev.clientY - b.top)) / b.height,
+      },
+      cam,
+    );
+    if (!e.model || current) return;
+    const hit = ray.intersectObjects([chairs, backs])[0];
+    renderer.domElement.style.cursor = hit ? "pointer" : "default";
+    window.hint(hit ? ids[hit.instanceId] : null);
+  });
+});
+
+let pressed = null,
+  yaw = 0;
+renderer.domElement.style.touchAction = "pan-y";
+renderer.domElement.onpointerdown = (ev) => {
+  if (current) {
+    pressed = ev.clientX;
+    renderer.domElement.setPointerCapture(ev.pointerId);
+  }
+};
+renderer.domElement.onpointermove = (ev) => {
+  if (current && pressed !== null) {
+    const change = (ev.clientX - pressed) * 0.008;
+    pressed = ev.clientX;
+    yaw += change;
+    target
+      .sub(goal)
+      .applyAxisAngle(v(0, 1, 0), change)
+      .add(goal);
+    animate();
+  }
+};
+renderer.domElement.onpointercancel = renderer.domElement.onpointerup = () => {
+  pressed = null;
+};
+export function lens(factor) {
+  cam.zoom = factor;
+  cam.updateProjectionMatrix();
+  animate();
+}
+>>>>>>> cf61b8a2376d1697d737f6c14610487861b803de
