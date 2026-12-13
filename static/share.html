@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SeatVerse • Split demo</title>
+<body style="background:#0a1020;color:white;font:18px system-ui;max-width:440px;margin:14vh auto;padding:20px">
+<h3>SeatVerse / Test contribution</h3><h1 id="amount">Checking hold…</h1>
+<p>No money will be transferred. The organiser receives the tickets once every share is confirmed.</p>
+<button hidden style="padding:15px;border-radius:22px" id="confirmShare">Simulate my share</button>
+<script>
+const button=document.querySelector('button'),title=document.querySelector('h1');
+async function check(confirm=false){
+ button.hidden=true;
+ const res=await fetch('/contributions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:location.hash.slice(1),confirm})});
+ if(!res.ok){title.textContent='Invalid or finished hold';return}
+ const d=await res.json();title.textContent='₹'+d.amount+(d.done?' · Confirmed':'');button.hidden=d.done;
+}
+button.onclick=()=>check(true);check()
+</script>

@@ -1,0 +1,621 @@
+/* Custom theme. Keep structure and positioning in base.css. */
+body {
+  --a: #ff7896;
+  background: #090a11;
+}
+header {
+  padding-block: 18px;
+}
+.active,
+.primary {
+  color: white;
+  background: linear-gradient(120deg, #ff315b, #c51759);
+  border-color: transparent;
+}
+button {
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+}
+.primary:hover {
+  box-shadow: 0 0 26px #ff385c55;
+}
+#cards button {
+  min-height: 155px;
+}
+#cards button:hover {
+  border-color: #ff7293;
+}
+#map .chair {
+  color: #66eeae;
+  border-color: #399d72;
+}
+#map .chair[aria-pressed="true"] {
+  color: #081812;
+  background: #61ec9e;
+}
+#summary {
+  color: white;
+}
+#bar {
+  border: 1px solid #ffffff20;
+}
+#hero {
+  border: 1px solid #ffffff20;
+}
+#hero article small {
+  color: #ffb4c5;
+}
+#controls small {
+  color: #fff;
+}
+#controls {
+  background: #10101ae6;
+}
+#auth input:focus,
+select:focus {
+  outline: 2px solid var(--a);
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+[hidden] {
+  display: none !important;
+}
+aside {
+  font: 11px system-ui;
+  color: #b2aabd;
+  letter-spacing: 0.08em;
+  margin: 16px 0;
+}
+dialog:has(#locations) {
+  width: min(875px, 96vw);
+}
+#locations {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 10px;
+}
+#locations button {
+  font-size: 13px;
+  padding: 13px 3px;
+  border-radius: 16px;
+  background: #1a1927;
+}
+#locations svg {
+  display: block;
+  margin: auto auto 6px;
+  width: 72px;
+  color: #ff9ab4;
+}
+#locations button[aria-pressed="true"] {
+  border-color: #ff6c97;
+  background: #412136;
+}
+#findCity {
+  width: 100%;
+  margin-bottom: 18px;
+}
+.hall {
+  padding: 18px 0;
+  border-top: 1px solid #ffffff22;
+}
+.hall div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.hall button {
+  font-size: 13px;
+  padding: 9px 12px;
+}
+.hall button:not(.active) {
+  color: #77e5b1;
+  border-color: #37685a;
+}
+.book main {
+  display: block;
+}
+.book #hero {
+  position: relative;
+  top: 0;
+  height: clamp(340px, 56vh, 710px);
+}
+.book #controls {
+  width: max-content;
+  max-width: 96%;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  justify-content: center;
+}
+#modes {
+  display: flex;
+  gap: 8px;
+  margin: 18px 0;
+  flex-wrap: wrap;
+}
+#modes button:last-child {
+  margin-left: auto;
+}
+#booking {
+  max-width: 1120px;
+  margin: auto;
+}
+#map {
+  max-height: none;
+  overflow: auto;
+  padding: 8px 5px;
+}
+#map .chair {
+  width: clamp(27px, 3.05vw, 36px);
+  height: 32px;
+  font-size: 12px;
+}
+#map .aisle {
+  margin-left: clamp(17px, 2.5vw, 36px);
+}
+#map .seatrow {
+  gap: 4px;
+}
+#map .tier {
+  border-bottom: 1px solid #ffffff1f;
+  letter-spacing: 0.08em;
+  margin: 6px auto 11px;
+  color: #ebe7fc;
+}
+#bar {
+  border-color: #494258;
+}
+#bar span {
+  flex: 1;
+}
+#times {
+  color: #c9bfdd;
+}
+h1 {
+  font-size: clamp(42px, 6.2vw, 96px);
+  max-width: 11ch;
+}
+@media (max-width: 740px) {
+  #locations {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  #locations button {
+    font-size: 11px;
+  }
+  #locations svg {
+    width: 53px;
+  }
+  #map .chair {
+    width: 30px;
+    height: 32px;
+  }
+  #map {
+    max-height: 60vh;
+  }
+  #bar span {
+    min-width: 100%;
+  }
+  .book #hero {
+    height: 42vh;
+  }
+  #hero article {
+    top: 5%;
+  }
+  #controls button {
+    font-size: 11px;
+    padding: 6px;
+  }
+  #controls small {
+    width: 100%;
+    text-align: center;
+  }
+  #modes button {
+    font-size: 12px;
+    padding: 10px;
+  }
+}
+#modes {
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+}
+#modes button:last-child {
+  order: -1;
+  margin-right: auto;
+  margin-left: 0;
+  background: none;
+}
+#modes button {
+  padding: 10px 18px;
+}
+#zones {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 22px;
+  margin: 16px auto;
+}
+.floor,
+.zoneDetails,
+#inspector {
+  border-radius: 22px;
+  border: 1px solid #33354b;
+  background: linear-gradient(135deg, #191a2b, #0f1019);
+  padding: 24px;
+}
+.floor {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  text-align: center;
+}
+.floor button,
+.platform,
+.floor small {
+  grid-column: 1/-1;
+}
+.floor button:nth-of-type(2),
+.floor button:nth-of-type(3) {
+  grid-column: auto;
+}
+.platform {
+  margin: 0 auto 10px;
+  width: 65%;
+  border-radius: 9px 9px 40px 40px;
+  background: linear-gradient(#38334d, #7162b6);
+  font: 700 12px system-ui;
+  letter-spacing: 4px;
+  padding: 16px;
+  box-shadow: 0 12px 35px #804af739;
+}
+.floor button {
+  border-radius: 12px;
+  color: var(--tint);
+  background: color-mix(in srgb, var(--tint) 12%, #101019);
+  border-color: color-mix(in srgb, var(--tint) 60%, transparent);
+  font-weight: 700;
+  padding: 15px 5px;
+}
+.floor button span {
+  display: block;
+  font: 13px system-ui;
+  margin-top: 4px;
+}
+.floor button:first-of-type {
+  margin: 0 12%;
+}
+.floor button[aria-pressed="true"] {
+  background: var(--tint);
+  color: #10101d;
+  box-shadow: 0 0 28px color-mix(in srgb, var(--tint) 20%, transparent);
+}
+.floor small {
+  color: #a6a4b8;
+  margin-top: 5px;
+}
+.stepper,
+.switch,
+#strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0;
+}
+.stepper b {
+  width: 48px;
+  text-align: center;
+}
+.stepper button {
+  font-size: 20px;
+}
+#inspector {
+  margin: 10px auto;
+  max-width: 1120px;
+  padding: 15px 20px;
+  color: #e7e7fa;
+}
+#inspector span {
+  color: #b0abc8;
+  font-size: 13px;
+}
+#strip {
+  position: relative;
+  max-width: 100%;
+  overflow: auto;
+  padding: 4px;
+  gap: 7px;
+}
+#strip button {
+  padding: 0;
+  border-radius: 9px 9px 4px 4px;
+  min-width: 36px;
+  height: 36px;
+  flex: 1;
+  border-color: #5c6084;
+}
+#strip .selected {
+  background: #7ce6be;
+  color: #0e181d;
+}
+#strip .focused {
+  outline: 2px solid #ffa8bf;
+  outline-offset: 1px;
+}
+#add,
+#preview {
+  background: #52335b;
+}
+#map.curved .seatrow {
+  margin: 9px auto 25px;
+  padding-top: 4px;
+  padding-bottom: 2px;
+}
+#map.curved .chair {
+  transform: translateY(var(--sag)) rotate(var(--tilt));
+  border-radius: 10px 10px 4px 4px;
+}
+#map.curved .seatrow b {
+  margin-right: 14px;
+}
+#map.curved .seatrow:after {
+  content: "";
+  width: 52px;
+}
+#map.curved .tier {
+  padding-top: 24px;
+}
+#map.curved {
+  background: radial-gradient(ellipse at bottom, #331d37, #11111e 70%);
+}
+.viewing #hero {
+  height: clamp(295px, 48vh, 680px);
+}
+.viewing #controls {
+  bottom: 6px;
+}
+.viewing #booking h2 {
+  margin: 8px 0;
+}
+.switch button {
+  flex: 1;
+}
+#account {
+  border-color: #d75e83;
+}
+@media (max-width: 740px) {
+  #zones {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .floor,
+  .zoneDetails,
+  #inspector {
+    padding: 12px;
+  }
+  .zoneDetails h2,
+  .zoneDetails p {
+    margin: 6px 0;
+  }
+  #strip button {
+    min-width: 34px;
+  }
+  #modes button {
+    font-size: 12px;
+    padding: 9px 12px;
+  }
+  .viewing #hero {
+    height: 36vh;
+  }
+  #map.curved .chair {
+    width: 26px;
+    height: 29px;
+  }
+  #map.curved .seatrow:after {
+    width: 6px;
+  }
+  #map.curved .seatrow b {
+    margin-right: 0;
+  }
+}
+.viewing #scene {
+  bottom: 55px;
+}
+.viewing #controls {
+  bottom: 0;
+  background: #111221;
+  width: 100%;
+  border-radius: 0;
+}
+@media (max-width: 740px) {
+  .viewing #scene {
+    bottom: 68px;
+  }
+  .viewing #hero {
+    height: 42vh;
+  }
+}
+header {
+  gap: 10px;
+}
+#tabs {
+  gap: 6px;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  padding: 4px 0;
+  scrollbar-width: thin;
+}
+#tabs button {
+  flex: none;
+  font-size: 14px;
+}
+#pitch {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 58%;
+  height: 100%;
+  filter: drop-shadow(0 16px 20px #0006);
+}
+#pitch svg {
+  width: 100%;
+  height: 100%;
+}
+.match article {
+  max-width: 51%;
+}
+.match h1 {
+  font-size: clamp(38px, 5vw, 76px);
+}
+#extras {
+  display: flex;
+  gap: 20px;
+  padding: 14px;
+  background: #171a26;
+  border-radius: 14px;
+  flex-wrap: wrap;
+  margin: 16px auto;
+}
+#extras input {
+  accent-color: #ed3868;
+}
+.saved {
+  display: block;
+  margin: 10px 0;
+}
+.banner {
+  padding: 20px;
+  border-radius: 16px;
+  margin-top: 45px;
+  background: linear-gradient(140deg, var(--glow), #17192a);
+}
+.banner a {
+  color: white;
+  margin-left: 12px;
+}
+.banner p {
+  color: white;
+}
+#cards button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 190px;
+}
+#cards strong {
+  font-size: clamp(21px, 2.1vw, 34px);
+  max-width: 85%;
+}
+.art0 {
+  --glow: #bf3660;
+}
+.art1 {
+  --glow: #265fb8;
+}
+.art2 {
+  --glow: #c1682d;
+}
+.art3 {
+  --glow: #6554da;
+}
+.art4 {
+  --glow: #217f74;
+}
+.art {
+  position: absolute;
+  right: -80px;
+  top: -44px;
+  width: 245px;
+  height: 245px;
+  z-index: -1;
+  border-radius: 50%;
+  opacity: 0.57;
+  background: repeating-radial-gradient(
+    ellipse at 35% 60%,
+    var(--glow) 1px 4px,
+    transparent 5px 10px
+  );
+  transform: rotate(-35deg);
+}
+details {
+  padding: 10px 0;
+}
+summary {
+  cursor: pointer;
+  color: #fca5bc;
+}
+@media (max-width: 740px) {
+  header b {
+    min-width: auto;
+  }
+  #pitch {
+    width: 100%;
+    height: 59%;
+    top: 42%;
+  }
+  .match article {
+    max-width: 92%;
+  }
+  .match h1 {
+    max-width: 18ch;
+  }
+  #extras {
+    font-size: 13px;
+  }
+}
+#map .chair{min-width:56px;height:51px} #strip button{min-width:76px;height:52px} #sportsMenu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 20px;
+  padding: 14px;
+  border-radius: 18px;
+  background: #11141e;
+  border: 1px solid #252b3a;
+}
+#sportsMenu button {
+  font-size: 13px;
+  padding: 8px 14px;
+  background: #181e2b;
+  color: #cdd5ee;
+}
+#sportsMenu button[aria-pressed="true"] {
+  background: #fff;
+  color: #121724;
+  font-weight: 650;
+}
+.book #sportsMenu {
+  display: none;
+}
+.lens {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 4px;
+  border-radius: 26px;
+  background: #121523de;
+  padding: 4px;
+}
+.lens button {
+  font-size: 13px;
+  padding: 7px 10px;
+}
+.lens .chosen {
+  background: white;
+  color: #14151f;
+}
+@media (max-width: 650px) {
+  #sportsMenu {
+    max-height: 142px;
+    overflow: auto;
+    padding: 8px;
+  }
+  #sportsMenu button {
+    padding: 7px 9px;
+  }
+}

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>SeatVerse · Bengaluru</title
+  ><link rel="stylesheet" href="/static/base.css" />
+  <link rel="stylesheet" href="/static/style.css" />
+  <header id="pageTop">
+    <b><i>◒</i> SeatVerse</b><button id="city" onclick="cities()"></button
+    ><button id="account" onclick="account()">Sign in</button
+    ><button onclick="wishlist()">Saved</button
+    ><button onclick="wallet()">My tickets</button>
+  </header>
+  <main>
+<div id="loading" role="status">
+ <span id="loadText">Loading shows…</span>
+ <a href="/">Retry</a>
+</div>
+    <aside>DEMO · All dates, venues and ticket prices are simulated</aside>
+    <nav id="tabs"></nav>
+    <nav id="sportsMenu" hidden aria-label="Sports categories"></nav>
+    <div id="modes" hidden>
+      <button id="two" onclick="seatMode(false)">2D map</button
+      ><button id="three" onclick="seatMode(true)">3D view</button
+      ><button onclick="home()">Exit booking</button>
+    </div>
+    <section id="hero">
+      <div id="pitch" hidden></div>
+      <div id="scene"></div>
+      <div id="wideLens" class="lens" hidden>
+        <button onclick="lens(0.5)">0.5×</button
+        ><button onclick="lens(1)">1×</button
+        ><button onclick="lens(2)">2×</button>
+      </div>
+      <article>
+        <small id="category"></small>
+        <h1 id="title"></h1>
+        <p id="info"></p>
+        <button class="primary" onclick="start()">Choose show &nbsp; ↗</button>
+      </article>
+      <div id="controls">
+        <small id="view">SIMULATED VIEW</small>
+        <button onclick="overview()">Overview</button>
+        <button id="next" onclick="compare()">Next seat</button>
+      </div>
+    </section>
+    <section id="inspector" hidden></section>
+    <div id="browse">
+      <div class="line">
+        <h2 id="upcoming"></h2>
+        <input
+          type="search"
+          placeholder="Search events or venues"
+          id="search"
+          oninput="cards()"
+        />
+      </div>
+      <div id="cards"></div>
+    </div>
+    <div id="booking" hidden>
+      <div class="line">
+        <h2 id="subtitle"></h2>
+        <button onclick="venues()">Change venue / time</button>
+      </div>
+      <div id="times"></div>
+      <section id="zones" hidden></section>
+      <section id="plan">
+        <div class="line">
+          <label
+            >Row
+            <select id="row"></select></label
+          ><label
+            >Party
+            <select id="party">
+              <option>1</option>
+              <option selected>2</option>
+              <option>3</option>
+              <option>4</option>
+              <option>5</option>
+              <option>6</option>
+            </select></label
+          >
+          <button onclick="best()">Find adjacent seats</button
+          ><select
+            aria-label="Seat section"
+            id="sector"
+            onchange="
+              buildMap();
+              draw();
+            "
+          ></select>
+        </div>
+        <p>
+          ○ Available &nbsp; ● Selected &nbsp; Struck out = taken &nbsp; ♿
+          Accessible &nbsp; ! Side view
+        </p>
+
+        <div id="hint">Scroll across for more seats ↔</div>
+        <div id="map"></div>
+        <div id="stage"></div>
+      </section>
+      <div id="extras">
+        <label
+          ><input type="checkbox" id="parking" onchange="draw()" /> Parking ·
+          ₹150</label
+        >
+        <label
+          ><input type="checkbox" id="snack" onchange="draw()" /> Snack box ·
+          ₹220</label
+        >
+      </div>
+      <div id="bar" class="line">
+        <span id="summary" aria-live="polite"></span
+        ><button id="preview" onclick="previewChoice()">View from seat</button
+        ><button class="primary" id="reserve" onclick="hold()">
+          Hold & review
+        </button>
+      </div>
+    </div>
+    
+  </main>
+<style>
+#loading{padding:16px;background:#282044;border-radius:14px}
+#loading a{color:white;text-decoration:underline}
+#svFooter{display:grid;grid-template-columns:2fr 1fr 1fr 1.4fr;
+ gap:26px;padding:34px 4%;margin:46px auto 20px;
+ background:linear-gradient(120deg,#19152d,#101420);
+ border:1px solid #333047;border-radius:22px;color:#c9c6dc;
+ font:14px/1.65 system-ui;grid-column:1/-1;box-sizing:border-box}
+#svFooter h3{color:white;margin:0 0 10px;font:600 16px system-ui}
+#svFooter a,#svFooter summary{display:block;color:#d7d6e8;
+ text-decoration:none;cursor:pointer;padding:4px 0}
+#svFooter a:hover,#svFooter summary:hover{color:#ff749d}
+#svFooter details summary:before{content:"+ "}
+#svFooter details[open] summary:before{content:"− "}
+#svFooter .brand{color:#ff648e;font:bold 23px system-ui}
+#svFooter .end{grid-column:1/-1;border-top:1px solid #383547;
+ padding-top:16px;display:flex;justify-content:space-between;flex-wrap:wrap}
+@media(max-width:760px){
+ #svFooter{grid-template-columns:1fr 1fr;gap:18px}
+ #svFooter section:first-child,#svFooter section:last-of-type{grid-column:1/-1}
+}
+</style>
+<footer id="svFooter">
+ <section>
+  <a class="brand" href="/">SeatVerse</a>
+  <p>Explore the venue, compare views and choose your seats.</p>
+  <a href="/?open=city">Change city</a>
+ </section>
+ <section>
+  <h3>Explore</h3>
+  <a href="/?cat=0">Concerts</a>
+  <a href="/?cat=1">Movies</a>
+  <a href="/?cat=2">Stand-up</a>
+  <a href="/?cat=9">Theatre</a>
+  <a href="/?cat=3">Sports</a>
+ </section>
+ <section>
+  <h3>My SeatVerse</h3>
+  <a href="/?wallet=1">My tickets</a>
+  <a href="/?open=saved">Saved events</a>
+  <a href="/?open=account">My account</a>
+ </section>
+ <section>
+  <h3>Booking help</h3>
+  <details><summary>Seat holds</summary>Hold up to six tickets for five minutes.</details>
+  <details><summary>View from my seat</summary>Views are illustrative. Use the 2D map if 3D is unavailable.</details>
+  <details><summary>Payments</summary>Demo checkout only. No real charges or refunds.</details>
+ </section>
+ <div class="end"><span>SeatVerse · Local demo · All times IST</span>
+ <a href="#pageTop">Back to top ↑</a></div>
+</footer>
+
+  <dialog>
+    <button style="float: right" onclick="this.parentNode.close()">
+      Close
+    </button>
+    <div id="content"></div>
+  </dialog>
+  <output hidden></output>
+  <script src="/static/cities.js"></script>
+  <script src="/static/plus.js"></script>
+  <script src="/static/discover.js"></script>
+  <script src="/static/account.js"></script>
+  <script src="/static/map.js"></script>
+  <script src="/static/floor.js"></script>
+  <script src="/static/app.js"></script>
+</html>

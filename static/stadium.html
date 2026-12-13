@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>SeatVerse • Venue study</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #080b13;
+      color: #f3f6ff;
+      font: 15px system-ui;
+      margin: 0;
+    }
+    header,
+    .line,
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    header {
+      padding: 20px 4%;
+      border-bottom: 1px solid #252837;
+      justify-content: space-between;
+    }
+    b {
+      font-size: 22px;
+      letter-spacing: -1px;
+    }
+    i {
+      color: #ff567b;
+    }
+    small {
+      font: 11px monospace;
+      color: #9eafcb;
+      letter-spacing: 1px;
+    }
+    button,
+    select {
+      color: inherit;
+      font: inherit;
+      background: #191f30;
+      border: 1px solid #31394e;
+      border-radius: 24px;
+      padding: 10px 15px;
+      cursor: pointer;
+    }
+    button:hover,
+    button:focus-visible {
+      border-color: white;
+    }
+    .on {
+      color: #131620;
+      background: #fff;
+    }
+    .wrap {
+      display: grid;
+      grid-template-columns: 1fr 325px;
+      max-width: 1440px;
+      margin: 28px auto;
+      padding: 0 3%;
+      gap: 20px;
+    }
+    main,
+    aside {
+      border: 1px solid #292f41;
+      border-radius: 25px;
+      overflow: hidden;
+    }
+    main {
+      text-align: center;
+      background: radial-gradient(
+        ellipse at 50% 52%,
+        #263b58,
+        #101622 58%,
+        #0c1019
+      );
+      min-width: 0;
+    }
+    aside {
+      background: #101521;
+      padding: 22px;
+    }
+    h1 {
+      font-size: clamp(23px, 3vw, 40px);
+      letter-spacing: -1.5px;
+      margin: 22px 0 5px;
+    }
+    p {
+      color: #aab7d0;
+      line-height: 1.6;
+      font-size: 14px;
+      margin: 6px 0 16px;
+    }
+    .line {
+      justify-content: center;
+    }
+    #scene {
+      height: clamp(350px, 56vh, 660px);
+      position: relative;
+    }
+    #scene button {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font: 600 11px monospace;
+      padding: 5px;
+      border-radius: 6px;
+      background: #090c16db;
+      border-color: #ffffff45;
+    }
+    #scene .on {
+      background: white;
+    }
+    #seats button {
+      border-radius: 9px;
+      width: 39px;
+      padding: 10px 0;
+    }
+    #seats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 16px 0;
+    }
+    #seats .on,
+    .primary {
+      background: #ec416d;
+      color: white;
+      border-color: #f36289;
+    }
+    .primary {
+      width: 100%;
+      font-weight: 600;
+      margin: 12px 0;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #2a3346;
+      margin: 20px 0;
+    }
+    h2 {
+      margin: 7px 0 15px;
+      font-size: 23px;
+    }
+    #choices button {
+      margin: 3px;
+      padding: 6px 10px;
+    }
+    #status {
+      margin: 0 10px 18px;
+    }
+    canvas {
+      display: block;
+    }
+    @media (max-width: 900px) {
+      .wrap {
+        grid-template-columns: 100%;
+        margin: 14px auto;
+      }
+      #scene {
+        height: clamp(300px, 75vw, 470px);
+      }
+      #scene button {
+        font-size: 9px;
+        padding: 3px;
+      }
+      header small {
+        display: none;
+      }
+      header {
+        justify-content: center;
+      }
+      button,
+      select {
+        padding: 8px 12px;
+        font-size: 13px;
+      }
+    }
+  </style>
+  <style>
+    .wrap {
+      grid-template-columns: minmax(0, 1fr) 345px;
+    }
+    .line {
+      gap: 4px;
+    }
+    button {
+      font-size: 14px;
+    }
+    #seats .sold {
+      opacity: 0.32;
+      text-decoration: line-through;
+    }
+    #seats .picked {
+      border-color: #5df1c0;
+      color: #5df1c0;
+      background: #143539;
+    }
+    #seats .on {
+      box-shadow: 0 0 0 2px #ff89ac;
+    }
+    a {
+      color: white;
+      text-decoration: none;
+    }
+    #basket {
+      display: block;
+      font-size: 15px;
+      margin: 10px 0;
+    }
+    #scene {
+      touch-action: pan-y;
+    }
+    #scene.flat {
+      background: radial-gradient(
+        ellipse,
+        #258565 0 27%,
+        #19324a 28% 59%,
+        transparent 60%
+      );
+    }
+    #scene.flat button {
+      transform: translate(-50%, -50%);
+    }
+    #scene.flat canvas {
+      visibility: hidden;
+    }
+    #extras {
+      display: flex;
+      gap: 12px;
+      font-size: 13px;
+      margin-top: 12px;
+    }
+    #msg {
+      color: #ffadb9;
+    }
+    #status {
+      margin-bottom: 6px;
+    }
+    #scene button.on {
+      color: #111;
+    }
+    #scene {
+      max-height: 550px;
+    }
+    @media (max-width: 900px) {
+      .wrap {
+        grid-template-columns: 100%;
+      }
+      aside {
+        padding: 16px;
+      }
+      #scene {
+        height: 310px;
+      }
+      #go {
+        margin-top: 6px;
+      }
+    }
+  </style>
+  <style>
+    #lens,
+    #steps {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin: 9px auto;
+    }
+    #lens button,
+    #steps button {
+      padding: 7px 12px;
+      font-size: 13px;
+    }
+    #lens .on {
+      background: #ffe196;
+      color: #111;
+    }
+    #steps .on {
+      background: #ef4274;
+      color: white;
+    }
+    #scene {
+      height: clamp(315px, 49vh, 570px);
+      overflow: hidden;
+    }
+    #scene button {
+      z-index: 2;
+    }
+    .seatNumber {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      font: 700 clamp(8px, 1vw, 11px) system-ui;
+      text-shadow: 0 0 3px #fff8;
+    }
+    @media (max-width: 600px) {
+      .seatNumber {
+        font-size: 8px;
+      }
+    }
+    #scene canvas {
+      touch-action: pan-y;
+    }
+    #instruction {
+      font-size: 13px;
+      margin: 8px;
+      color: #c9cfe7;
+    }
+    #cartList {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin: 6px 0;
+    }
+    #cartList button {
+      font-size: 12px;
+      padding: 6px 10px;
+    }
+    #msg {
+      min-height: 20px;
+    }
+    #quick {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      margin: 12px;
+    }
+    #quick button {
+      padding: 8px 12px;
+    }
+    #quick .primary {
+      width: auto;
+      margin: 0;
+    }
+    #scene:not(.flat) canvas {
+      cursor: crosshair;
+    }
+    @media (max-width: 900px) {
+      #scene {
+        height: 315px;
+      }
+      #lens button,
+      #steps button {
+        font-size: 12px;
+        padding: 7px 9px;
+      }
+      #quick {
+        flex-wrap: wrap;
+      }
+      header {
+        gap: 10px;
+      }
+      .wrap {
+        gap: 10px;
+      }
+    }
+  </style>
+  <header id="pageTop">
+    <a href="/"
+      ><b><i>◒</i> SeatVerse</b> &nbsp; / &nbsp; Back</a
+    ><small id="sports"></small>
+    <div>
+      <button id="tour">Exterior</button> <button id="flat">2D map</button>
+      <button id="night">Daylight</button>
+    </div>
+  </header>
+  <div class="wrap">
+    <main>
+      <h1 id="name"></h1>
+      <p id="sub"></p>
+      <div class="line" id="rings"></div>
+      <div id="steps">
+        <button id="wide">Stadium</button><button id="closeup">Section</button
+        ><button id="eye">Seat view</button
+        ><button id="reverse">Opposite side</button>
+      </div>
+      <div id="scene"></div>
+      <div id="lens" aria-label="Camera lens">
+        <button data-zoom=".5">0.5×</button><button data-zoom="1">1×</button
+        ><button data-zoom="2">2×</button>
+      </div>
+      <div id="quick">
+        <button id="intent">Tap to add</button><button id="quickAdd"></button
+        ><button class="primary" id="quickHold">Hold & review</button>
+      </div>
+      <p id="instruction"></p>
+      <p id="status"></p>
+      <p id="guide"></p>
+      <p>Demo fixture · Simulated views · Drag the field view to look around</p>
+    </main>
+    <aside>
+      <small>01 &nbsp; / &nbsp; CHOOSE A SECTION</small>
+      <h2 id="section"></h2>
+      <select id="blocks" aria-label="Section"></select>
+      <hr />
+      <small>02 / CHOOSE A SEAT</small>
+      <h2>
+        <label>Row &nbsp;<select id="row"></select></label>
+      </h2>
+      <div id="seats"></div>
+      <b id="price"></b><button id="add">Add seat</button
+      ><button id="go" class="primary">View from seat</button>
+      <div class="line">
+        <button id="back">Overview</button><button id="save">Compare +</button>
+      </div>
+      <hr />
+      <small>SAVED VIEWS</small>
+      <div id="choices"></div>
+      <p>Save up to three seats. Tap a saved seat to revisit its view.</p>
+      <hr />
+      <small>03 / REVIEW</small><b id="basket"></b>
+      <div id="cartList"></div>
+      <div id="extras">
+        <label><input type="checkbox" id="parking" />Parking ₹150</label
+        ><label><input id="snack" type="checkbox" />Snack ₹220</label>
+      </div>
+      <button class="primary" id="hold">Hold & review</button>
+      <p id="msg" role="status"></p>
+    </aside>
+  </div>
+  <link rel="stylesheet" href="/static/pro.css">
+<style>
+#loading{padding:16px;background:#282044;border-radius:14px}
+#loading a{color:white;text-decoration:underline}
+#svFooter{display:grid;grid-template-columns:2fr 1fr 1fr 1.4fr;
+ gap:26px;padding:34px 4%;margin:46px auto 20px;
+ background:linear-gradient(120deg,#19152d,#101420);
+ border:1px solid #333047;border-radius:22px;color:#c9c6dc;
+ font:14px/1.65 system-ui;grid-column:1/-1;box-sizing:border-box}
+#svFooter h3{color:white;margin:0 0 10px;font:600 16px system-ui}
+#svFooter a,#svFooter summary{display:block;color:#d7d6e8;
+ text-decoration:none;cursor:pointer;padding:4px 0}
+#svFooter a:hover,#svFooter summary:hover{color:#ff749d}
+#svFooter details summary:before{content:"+ "}
+#svFooter details[open] summary:before{content:"− "}
+#svFooter .brand{color:#ff648e;font:bold 23px system-ui}
+#svFooter .end{grid-column:1/-1;border-top:1px solid #383547;
+ padding-top:16px;display:flex;justify-content:space-between;flex-wrap:wrap}
+@media(max-width:760px){
+ #svFooter{grid-template-columns:1fr 1fr;gap:18px}
+ #svFooter section:first-child,#svFooter section:last-of-type{grid-column:1/-1}
+}
+</style>
+<footer id="svFooter">
+ <section>
+  <a class="brand" href="/">SeatVerse</a>
+  <p>Explore the venue, compare views and choose your seats.</p>
+  <a href="/?open=city">Change city</a>
+ </section>
+ <section>
+  <h3>Explore</h3>
+  <a href="/?cat=0">Concerts</a>
+  <a href="/?cat=1">Movies</a>
+  <a href="/?cat=2">Stand-up</a>
+  <a href="/?cat=9">Theatre</a>
+  <a href="/?cat=3">Sports</a>
+ </section>
+ <section>
+  <h3>My SeatVerse</h3>
+  <a href="/?wallet=1">My tickets</a>
+  <a href="/?open=saved">Saved events</a>
+  <a href="/?open=account">My account</a>
+ </section>
+ <section>
+  <h3>Booking help</h3>
+  <details><summary>Seat holds</summary>Hold up to six tickets for five minutes.</details>
+  <details><summary>View from my seat</summary>Views are illustrative. Use the 2D map if 3D is unavailable.</details>
+  <details><summary>Payments</summary>Demo checkout only. No real charges or refunds.</details>
+ </section>
+ <div class="end"><span>SeatVerse · Local demo · All times IST</span>
+ <a href="#pageTop">Back to top ↑</a></div>
+</footer>
+<script type="module" src="/static/stadium.js"></script>
+</html>

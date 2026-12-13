@@ -1,0 +1,13 @@
+# SeatVerse Complete · Local demo
+Run bash start.command with Python 3.10–3.13 in this folder and open http://127.0.0.1:8095. Use a fresh folder. The code does not merge personal edits or prior Razorpay work. Do not use this server for real sales.
+
+Sports → Football → pick a date → select a stand, then click a numbered chair. Tap to add puts each unique available chair in the cart. Remove using the basket chips. Use Preview only for alternate viewpoints. Turn on the 0.5× checkbox for automatic camera movement. Drag in Seat view to look around. Compare + takes two standard-angle snapshots, newest first. Choose one to revisit. Use Hold & review to reserve for five minutes. Prices are per seat, extras per order. Step-free filters and rail warnings are examples, never use the illustrated directions to navigate a real venue. Group search excludes flagged positions and scores same-row, same-section groups by centre distance, column balance and closeness to row D. Use these seats instead replaces the current basket.
+
+static/venues.json sets illustrative bowl radii, row rise and depth, step-free rows, restricted seats and gate labels. Maintain the existing 3 × 16 × 8 × 12 seat layout. Other layouts need matching server inventory and geometry changes. The panorama is a rendered 3D view. Only selected stadium controls support Kannada and Hindi. Light and dark styles apply to the stadium.
+
+At checkout choose Split with friends to get 2–6 local test links. Open each in a separate tab on this Mac before expiry. Return to My tickets and refresh. Everyone simulates payment, only the organiser sees the tickets. No transfers, refund processing, real food orders or parking reservations. The separate Simulate payment button is for unsplit orders only.
+
+## Optional developer wallet setup
+Only use demo credentials and a test issuer. Never place signing keys under static. Set environment variables in the shell running the server. No wallet updates or revocation. In-app QR is the fallback.
+* Google generic demo pass: install with .venv/bin/python -m pip install 'PyJWT[crypto]>=2.8,<3'. GOOGLE_SIGNER points to authorised service account JSON. GOOGLE_CLASS_ID is an existing generic class identifier including issuer prefix. WALLET_ORIGIN is the permitted site origin. Check issuer account and test-user access.
+* Apple event pass: requires openssl, APPLE_PASS_ID, APPLE_TEAM_ID, APPLE_CERT (PEM signing cert), APPLE_KEY (PEM file accessible without interactive prompts), APPLE_WWDR (corresponding Apple intermediate PEM), APPLE_ICON and APPLE_ICON2 (29 and 58 pixel PNGs). Never share signing files. Actual signing and device acceptance have not been tested.
