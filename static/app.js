@@ -54,7 +54,149 @@ function start() {
   venues();
 }
 let viewing = false;
+
+
+let tourTimer;
+
+let rowIndex = 0;
+
+let manualMap = false;
+
+
+function stopTour() {
+
+  clearTimeout(tourTimer);
+}
+
+
+function frontView(auto = false) {
+
+  stopTour();
+
+  if (!viewing || !world) return;
+
+  focusId = null;
+
+  rowIndex = e.model
+    ? Math.floor(e.rows / 2)
+    : 0;
+
+  if (e.model) {
+
+    picker(rowIndex);
+  }
+
+  lens(1);
+
+  world.front(auto);
+
+  draw();
+
+  el("view").textContent =
+    e.model === 1
+      ? "SCREEN VIEW"
+      : "STAGE VIEW";
+
+  el("rowZoom").textContent =
+    e.model
+      ? "Zoom into row"
+      : "Zoom into block";
+
+
+  if (auto) {
+
+    if (
+
+      matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches
+
+    ) {
+
+      overview();
+
+    } else {
+
+      tourTimer = setTimeout(() => {
+
+        overview();
+
+        tourTimer = setTimeout(() => {
+
+          focusRow(rowIndex);
+
+        }, 1450);
+
+      }, 1600);
+    }
+  }
+}
+
+
+function focusRow(index) {
+
+  stopTour();
+
+  if (!world || !viewing) return;
+
+  const blocks = Object.keys(
+    e.seats
+  );
+
+  const count = e.model
+    ? e.rows
+    : blocks.length;
+
+  rowIndex = (
+    index + count
+  ) % count;
+
+  focusId = null;
+
+
+  if (e.model) {
+
+    picker(rowIndex);
+  }
+
+
+  const label = e.model
+
+    ? "Row " + rowName(rowIndex)
+
+    : blocks[rowIndex];
+
+
+  el("view").textContent =
+    label + " · 3D";
+
+  el("rowZoom").textContent =
+    label;
+
+  lens(1);
+
+  world.focusBand(rowIndex);
+
+  draw();
+}
+
+
+function moveRow(delta) {
+
+  focusRow(
+    rowIndex + delta
+  );
+}
+
+
 function home() {
+
+  stopTour();
+
+  manualMap = false;
+
+  el("cameraBar").hidden = true;
+
   el("wideLens").hidden = true;
   viewing = false;
   el("inspector").hidden = true;
@@ -66,16 +208,44 @@ function home() {
   el("next").hidden = true;
   picks = [];
 }
+
 function overview() {
+
+  stopTour();
+
+  if (viewing) {
+
+    el("rowZoom").textContent =
+      e.model
+        ? "Zoom into row"
+        : "Zoom into block";
+
+    rowIndex = e.model
+      ? Math.floor(e.rows / 2)
+      : 0;
+  }
+
   focusId = null;
-  if (viewing && e.model) picker();
+  if (viewing && e.model) picker(rowIndex);
   el("view").textContent = "SIMULATED VIEW";
   world?.overview();
+
+
   if (world) lens(1);
+
+  if (viewing) draw();
+
+
 }
 function seatMode(on, id) {
   if (on && !world) return notify("3D needs WebGL. You can still book in 2D.");
+
+  stopTour();
+
+  el("cameraBar").hidden = !on;
+
   viewing = on;
+
   el("wideLens").hidden = !on;
   document.body.classList.toggle("viewing", on);
   el("hero").hidden = !on;
@@ -102,13 +272,35 @@ function previewChoice() {
   idx = 0;
   seatMode(true, picks.at(-1));
 }
+
 function showView(id) {
+
+  stopTour();
+
+  rowIndex = e.model
+
+    ? e.seats[id].r
+
+    : Object.keys(e.seats).indexOf(id);
+
+  el("rowZoom").textContent = e.model
+
+    ? "Back to row"
+
+    : "Back to block";
+
   if (e.model) hint(id);
   if (!viewing) return;
   el("view").textContent =
     id + " · " + money(e.seats[id].price) + " · SIMULATION";
   world?.preview(id);
+
+
   lens(0.5);
+
+  draw();
+
+
 }
 function pick(id) {
   if (viewing) {
@@ -237,6 +429,11 @@ function clock() {
         : "Expired · reopen tickets";
   });
 }
+
+window.seatFeed = () => e?.id;
+
+window.seatRefresh = () => refresh();
+
 init().then(() => {
   document.getElementById("loading").hidden = true;
 }).catch(err => {
@@ -248,7 +445,11 @@ init().then(() => {
 el("map").onpointerover = el("map").onfocusin = (ev) =>
   hint(ev.target.dataset.id);
 el("map").onpointerleave = () => hint(picks.at(-1));
+
 function lens(factor) {
+
+  stopTour();
+
   world?.lens(factor);
   el("wideLens")
     .querySelectorAll("button")

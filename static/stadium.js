@@ -1,4 +1,5 @@
 import { size, surface } from "./surfaces.js";
+import {viewer,glow} from "./viewer.js";
 import * as T from "./three.module.min.js";
 function renderer() {
   try {
@@ -334,7 +335,16 @@ function build() {
     }
   chairBack.instanceColor = chairs.instanceColor;
   chairMesh = chairs;
+
+
   s.add(chairs, chairBack);
+
+  if (venue.glb) {
+
+    loadVenue(s);
+  }
+
+
 }
 const seatTags = Array.from({ length: 96 }, (_, index) => {
   const tag = document.createElement("span");
@@ -362,7 +372,71 @@ function tick() {
   cam.position.lerp(goal, k);
   look.lerp(aim, k);
   cam.lookAt(look);
+
+
   ren.render(s, cam);
+
+  if (sportTools && pov) {
+
+    const a = sport === 2
+      ? 52.5
+      : rx * 0.72;
+
+    const b = sport === 2
+      ? 34
+      : rz * 0.7;
+
+
+    let visible = 0;
+
+
+    for (let i = 0; i < 20; i++) {
+
+      for (let j = 0; j < 10; j++) {
+
+        const point = v(
+
+          a * (
+            (i + 0.5) / 10 - 1
+          ),
+
+          0,
+
+          b * (
+            (j + 0.5) / 5 - 1
+          )
+
+        ).project(cam);
+
+
+        if (
+
+          Math.max(
+
+            Math.abs(point.x),
+
+            Math.abs(point.y),
+
+            Math.abs(point.z)
+
+          ) <= 1
+
+        ) {
+
+          visible++;
+        }
+      }
+    }
+
+
+    sportTools.note.textContent =
+
+      visible / 2 +
+
+      "% field in frame · est.";
+  }
+
+
   const showTags =
     closeView &&
     !flat &&
@@ -395,7 +469,23 @@ function tick() {
   )
     frame = requestAnimationFrame(tick);
 }
+
+
+
+
 function camera() {
+
+  sportTools?.refresh();
+
+
+
+  clearTimeout(fieldTimer);
+
+  $("prevBlock").disabled = flat;
+
+  $("nextBlock").disabled = flat;
+
+
   lastFrame = performance.now()-16;
   goal = pov
     ? seat(sector, r, n, tier).add(v(0, 1.05, 0))
@@ -774,9 +864,30 @@ function chooseSeat(t,i,j,k){
         "Six seats selected. Remove one or use Preview only.";
       return;
     }
-    cart.push(key);
+  
+
+  cart.push(key);
+
+  requestAnimationFrame(() => {
+
+    if (!flat) {
+
+      glow(
+
+        s,
+
+        [seat(i, j, k, t)],
+
+        tick
+      );
+    }
+  });
+
   }
+
   tier = t;
+
+
   sector = i;
   r = j;
   n = k;
@@ -812,7 +923,16 @@ async function api(action, d = {}) {
   if (!res.ok) throw Error(data.error);
   return data;
 }
+
+
+window.seatFeed = () => show;
+
+window.seatRefresh = () => sync();
+
+import("./feed.js");
+
 async function sync() {
+
   const data = await api("state");
   const changed = JSON.stringify([...held]) !== JSON.stringify(data.busy);
   held = new Set(data.busy);
@@ -979,12 +1099,517 @@ function capture(a){
  const gallery=$('compare');gallery.prepend(tile);
  if(gallery.children.length>2)gallery.lastChild.remove();
 }
+
+
+let fieldTimer;
+
+
+function shiftBlock(delta) {
+
+  if (flat) return;
+
+  sector = (
+
+    sector + delta + 16
+
+  ) % 16;
+
+
+  zoom = 1;
+
+  closeView = true;
+
+  pov = false;
+
+  update();
+}
+
+
+$("prevBlock").onclick = () => {
+
+  shiftBlock(-1);
+};
+
+
+$("nextBlock").onclick = () => {
+
+  shiftBlock(1);
+};
+
+
+
+
+let sportTools;
+
 setup();
+
 resize();
-cam.position.set(97, 103, 110);
+
+
+
+
+
+
+sector = 4;
+
+
+const intro =
+
+  !flat &&
+
+  !matchMedia(
+
+    "(prefers-reduced-motion: reduce)"
+
+  ).matches;
+
+
+pov = intro;
+
+zoom = 1;
+
 update();
+
+
+if (intro) {
+
+  cam.position.copy(goal);
+
+  look.copy(aim);
+
+  tick();
+
+
+  fieldTimer = setTimeout(
+
+    () => shiftBlock(0),
+
+    1600
+  );
+}
+
+
 window.onresize = () => {
   resize();
   camera();
 };
 sync();
+
+
+
+/* =====================================
+   LOAD CUSTOM STADIUM GLB
+===================================== */
+
+async function loadVenue(destination) {
+
+    try {
+
+        if (
+
+            !/^\/static\/[\w/-]+\.glb$/i.test(
+                venue.glb
+            )
+
+        ) {
+
+            throw Error(
+                "Use a local GLB model"
+            );
+        }
+
+
+        const {GLTFLoader} = await import(
+
+            "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js"
+        );
+
+
+        const loader = new GLTFLoader();
+
+
+        const model = (
+
+            await loader.loadAsync(
+                venue.glb
+            )
+
+        ).scene;
+
+
+        if (destination !== s) return;
+
+
+        model.scale.setScalar(
+
+            venue.scale || 1
+        );
+
+
+        model.position.fromArray(
+
+            venue.offset || [0, 0, 0]
+        );
+
+
+        model.rotation.y =
+
+            venue.rotation || 0;
+
+
+        destination.add(model);
+
+        tick();
+
+    } catch (error) {
+
+        console.warn(error);
+
+        $("guide").textContent +=
+
+            " · Using demo geometry";
+    }
+}
+
+
+/* =====================================
+   CONVERT SEAT ID INTO POSITION
+===================================== */
+
+function decode(id) {
+
+    const section = parseInt(id);
+
+    const code = id.split("-")[1];
+
+
+    return [
+
+        Math.floor(section / 100) - 1,
+
+        section % 100 - 1,
+
+        code.charCodeAt(0) - 65,
+
+        Number(code.slice(1)) - 1
+    ];
+}
+
+
+/* =====================================
+   STADIUM VIEWER
+===================================== */
+
+if (!ren.fallback) {
+
+    sportTools = viewer({
+
+        host,
+
+        cam,
+
+        canvas: ren.domElement,
+
+
+        active: () => !flat && !tour,
+
+
+        id: () => show,
+
+
+        current: () => seatKey(),
+
+
+        stop: () => {
+
+            clearTimeout(fieldTimer);
+        },
+
+
+        draw() {
+
+            zoom = cam.zoom;
+
+            tick();
+        },
+
+
+        reset() {
+
+            zoom = 1;
+
+            view("stadium");
+        },
+
+
+        label: id =>
+
+            id +
+
+            " · ₹" +
+
+            cost(id) +
+
+            (
+                held.has(id)
+                    ? " · Taken"
+                    : ""
+            ),
+
+
+        /* =============================
+           BEST SPORTS SEAT
+        ============================= */
+
+        best() {
+
+            for (const t of [0, 1, 2]) {
+
+                for (
+
+                    const j of [
+                        4, 3, 5, 2,
+                        6, 1, 7, 0
+                    ]
+
+                ) {
+
+                    for (
+
+                        const i of [
+
+                            4, 12, 3, 5,
+
+                            11, 13, 0, 8,
+
+                            1, 2, 6, 7,
+
+                            9, 10, 14, 15
+                        ]
+
+                    ) {
+
+                        for (
+
+                            const k of [
+
+                                5, 6, 4, 7,
+
+                                3, 8, 2, 9,
+
+                                1, 10, 0, 11
+                            ]
+
+                        ) {
+
+                            const key = seatKey(
+
+                                t,
+
+                                i,
+
+                                j,
+
+                                k
+                            );
+
+
+                            if (
+
+                                !held.has(key) &&
+
+                                !restricted(
+                                    t,
+                                    j,
+                                    k,
+                                    i
+                                )
+
+                            ) {
+
+                                return key;
+                            }
+                        }
+                    }
+                }
+            }
+        },
+
+
+        /* =============================
+           SEAT PREVIEW
+        ============================= */
+
+        preview(id) {
+
+            if (held.has(id)) {
+
+                $("status").textContent =
+                    "Seat taken";
+
+                return;
+            }
+
+
+            [
+                tier,
+                sector,
+                r,
+                n
+            ] = decode(id);
+
+
+            pov = true;
+
+            zoom = 0.5;
+
+            update();
+        },
+
+
+        /* =============================
+           DIRECT SEAT SELECTION
+        ============================= */
+
+        select(id) {
+
+            chooseSeat(
+                ...decode(id)
+            );
+        },
+
+
+        /* =============================
+           THREE.JS RAYCASTING
+        ============================= */
+
+        hit(x, y) {
+
+            if (pov || !chairMesh) return;
+
+
+            ray.setFromCamera(
+
+                {x, y},
+
+                cam
+            );
+
+
+            const index = ray
+
+                .intersectObjects(
+
+                    [chairMesh, chairBack]
+
+                )[0]?.instanceId;
+
+
+            if (index != null) {
+
+                return seatKey(
+
+                    Math.floor(index / 1536),
+
+                    Math.floor(index / 96) % 16,
+
+                    Math.floor(index / 12) % 8,
+
+                    index % 12
+                );
+            }
+        },
+
+
+        /* =============================
+           STADIUM DRAG AND ROTATION
+        ============================= */
+
+        pan(x, y) {
+
+            if (pov) {
+
+                az += x * 0.008;
+
+
+                tilt = T.MathUtils.clamp(
+
+                    tilt + y * 0.005,
+
+                    -1,
+
+                    1
+                );
+
+
+                camera();
+
+                return;
+            }
+
+
+            const distance =
+
+                goal.distanceTo(aim) /
+
+                host.clientHeight /
+
+                cam.zoom;
+
+
+            const delta = v(
+
+                -x * distance,
+
+                y * distance,
+
+                0
+
+            ).applyQuaternion(cam.quaternion);
+
+
+            delta.y = 0;
+
+
+            const next = aim
+
+                .clone()
+
+                .add(delta)
+
+                .clamp(
+
+                    v(-rx - 26, 0, -rz - 26),
+
+                    v(rx + 26, 25, rz + 26)
+                );
+
+
+            goal.add(
+
+                next.clone().sub(aim)
+            );
+
+
+            aim = next;
+
+            tick();
+        }
+    });
+
+
+    sportTools.refresh();
+
+
+    new ResizeObserver(() => {
+
+        if (!flat) {
+
+            resize();
+
+            camera();
+        }
+
+    }).observe(host);
+}
+

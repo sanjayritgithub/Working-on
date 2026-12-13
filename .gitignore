@@ -1,14 +1,68 @@
-cat >> .gitignore <<'EOF'
-node_modules/
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Environment
 .env
 .env.*
 !.env.example
-venv/
+
+# Database
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite*
+
+# Credentials
+*.key
+*.pem
+*.p12
+secrets/
+credentials.json
+service-account.json
+
+# Operating system
+.DS_Store
+
+# Logs
+*.log
+logs/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+
+# Backups
+backups/
+*.bak
+
+# Duplicate repositories
+/Working-on/
+# Local database
+*.db
+*.db-shm
+*.db-wal
+*.sqlite3
+*.key
+
+# Environment
+.env
 .venv/
 __pycache__/
+
+# Duplicate repository
+Working-on/
+
+# macOS
 .DS_Store
-dist/
-.next/
-*.log
-*.sqlite3
-EOF

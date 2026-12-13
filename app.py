@@ -170,5 +170,7 @@ register_passes(app,transaction,by_id)
 
 if __name__=='__main__':
     from waitress import serve
+    from live import start
+    start(db)
     print('SeatVerse http://127.0.0.1:8095',flush=True)
     serve(app,host='127.0.0.1',port=8095,threads=8)
