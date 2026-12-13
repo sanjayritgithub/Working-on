@@ -1,0 +1,11 @@
+{
+  "South End Stadium": {
+    "demo": true,
+    "radius": [77,55],
+    "rise": 0.48,
+    "depth": 0.91,
+    "stepFreeRows": ["1-A"],
+    "obstructed": ["205-A1","205-A2","205-A11","205-A12","305-A1","305-A2"],
+    "gates": ["E1","E2","S1","S2","W1","W2","N1","N2"]
+  }
+}

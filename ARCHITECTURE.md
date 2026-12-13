@@ -1,0 +1,18 @@
+# SeatVerse Final • Engineering notes
+
+## Shipped system
+- Flask on Waitress binds to 127.0.0.1. SQLite WAL and immediate transactions serialize inventory writes. The local database and signing key are created on first run. A new installation starts empty. Keep both files together, private and outside source control. SEAT_DB selects another database path for both processes.
+- catalog.py generates 20 city catalogues. A 48-bit SHA-256 prefix of city, kind, title, venue and time identifies a performance. An assertion catches collisions on startup. Existing catalogue ordering no longer affects bookings. Changing identity fields creates a different performance. For permanent inventory use stored immutable UUIDs and retained historical snapshots.
+- Layouts describe reserved seats or standing capacities. The 18 sport formats share a three-tier demonstration bowl with 16 sections per tier, rows A–H and 12 positions per row. Each fixture has independent inventory. A section-seat string such as 205-D3 is validated against the server catalogue. The gate numbers and price tiers are illustrative. Viewing direction, nominal distances and entrances need surveying before venue use.
+- static/discover.js handles event discovery. static/plus.js handles admission, local saves, extras and rescheduling. static/world.js renders films, comedy, plays and concerts. static/stadium.js renders court or field, city blocks, exterior, day/night lighting, roof and first-person view. The 2D fallback uses a schematic stadium and numbered section controls. Visual previews do not reserve seats.
+- app.py rechecks prices, limits, availability and add-ons during holds. Availability is polled. Holds are valid for 300 seconds. The unique active allocation index prevents duplicate seats. Payment buttons change local demo state only. Rescheduling is atomic, owner-scoped, and rotates QR tokens. QR generation is for demo presentation only. The organizer console runs as a separate local process.
+- accounts.py provides mobile and email proof-of-contact flows, code expiry and retry limits. delivery.py supports configured SMTP and Twilio channels. The default terminal channel cannot establish real-world identity. Neither provider has been tested against a live account.
+
+## Verify
+Run .venv/bin/python -m unittest -v. The tests use temporary storage. They include competing seats, last available standing pass, expiry, partial group rollback, guest ownership, QR access and reissue, signup, reset, replay prevention, pricing, queue ordering, dashboard authentication and catalogue ordering.
+
+## Before public sales
+1. Obtain real schedules, sales rights, approved artwork, venue measurements and sightline reviews. Model obstructions, accessible routes, reserved parking bays and changing stage configurations. Simulated views currently have no measured visibility, sun or weather data.
+2. Replace the local payment simulator with server-created orders, signed webhook verification, idempotent payment records, late-capture reconciliation, real refunds, audits and organizer settlements. Add venue-side ticket validation, replay prevention and controls for transfers.
+3. Move inventory to PostgreSQL row transactions, front admission with a shared Redis queue and rate limits, and broadcast versioned changes over WebSockets. Move background delivery to durable workers. Add authenticated organizer roles per tenant, HTTPS, secret management, recovery and backups.
+4. Add telemetry for queue wait, hold conflicts, checkout and payment latency. Load-test with realistic peak arrival patterns, failover, mobile GPUs and WebGL loss before sizing hosting or declaring any service target. No cloud deployment, distributed processing or production load guarantee is included.
