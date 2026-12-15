@@ -648,3 +648,674 @@ dialog:has(#views){width:min(95vw,960px);max-width:95vw}
 #scene .povCompass button{padding:6px 10px;font-size:12px}
 #scene .povCompass button:last-child{color:#61edbd}
 body.viewing #hero:has(.povCompass:not([hidden])) #controls{display:none}
+/* ==========================================================
+   SEATVERSE PREMIUM BOOKING MATRIX
+   ========================================================== */
+
+
+/* Remove old single-row selection panel */
+
+body.viewing #inspector {
+  display: none !important;
+}
+
+
+/* Complete seating matrix */
+
+body.viewing #plan:not([hidden]) {
+  display: block;
+
+  width: 100%;
+
+  margin-top: 24px;
+}
+
+
+/* Booking layout */
+
+body.viewing #booking {
+  width: 94%;
+
+  max-width: 1600px;
+
+  margin: 20px auto;
+}
+
+
+/* Theatre viewport */
+
+body.viewing #hero {
+  position: relative;
+
+  overflow: hidden;
+
+  border-radius: 24px;
+}
+
+
+/* Seating container */
+
+#map {
+  position: relative;
+
+  overflow: auto;
+
+  background: #10111a;
+
+  border: 1px solid #282938;
+
+  border-radius: 20px;
+
+  padding: 16px 12px 26px;
+
+  box-sizing: border-box;
+
+  width: 100%;
+
+  max-height: 70vh;
+
+  scrollbar-width: thin;
+
+  scrollbar-color:
+    #54546a
+    #10111a;
+}
+
+
+body.viewing #map {
+  max-height: 55vh;
+
+  overflow: auto;
+}
+
+
+#map::-webkit-scrollbar {
+  height: 7px;
+
+  width: 7px;
+}
+
+
+#map::-webkit-scrollbar-thumb {
+  background: #444459;
+
+  border-radius: 20px;
+}
+
+
+/* ==========================================================
+   PRICING SECTIONS
+   ========================================================== */
+
+#map .tier {
+  position: sticky;
+
+  left: 0;
+
+  width: 100%;
+
+  box-sizing: border-box;
+
+  padding: 22px 10px 16px;
+
+  margin-bottom: 10px;
+
+  text-align: center;
+
+  font-size: 14px;
+
+  font-weight: 700;
+
+  letter-spacing: 2px;
+
+  color: #e5e5f7;
+
+  border-bottom:
+    1px solid rgba(255,255,255,0.12);
+}
+
+
+/* ==========================================================
+   SEATING ROWS
+   ========================================================== */
+
+#map .seatrow {
+  display: flex;
+
+  align-items: center;
+
+  justify-content: flex-start;
+
+  width: max-content;
+
+  min-width: 100%;
+
+  gap: 6px;
+
+  margin-bottom: 8px;
+
+  box-sizing: border-box;
+}
+
+
+/* Row labels */
+
+#map .seatrow > b {
+  position: sticky;
+
+  left: 0;
+
+  z-index: 5;
+
+  min-width: 34px;
+
+  width: 34px;
+
+  height: 58px;
+
+  display: grid;
+
+  place-items: center;
+
+  background: #10111a;
+
+  color: #d5d5ea;
+
+  font-size: 16px;
+
+  font-weight: 800;
+}
+
+
+/* ==========================================================
+   INDIVIDUAL SEATS
+   ========================================================== */
+
+#map .chair,
+
+body.viewing #map .chair {
+  display: flex;
+
+  flex-direction: column;
+
+  justify-content: center;
+
+  align-items: center;
+
+  gap: 2px;
+
+  width: 62px;
+
+  min-width: 62px;
+
+  height: 58px;
+
+  padding: 3px;
+
+  box-sizing: border-box;
+
+  border-radius: 10px 10px 5px 5px;
+
+  font-size: 13px;
+
+  font-weight: 600;
+
+  background: #10111a;
+
+  color: #56edaf;
+
+  border: 1px solid #56edaf;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+
+/* Walking aisles */
+
+#map .chair.aisle,
+
+body.viewing #map .chair.aisle {
+  margin-left: 34px;
+}
+
+
+/* Seat number */
+
+#map .seatNumberText {
+  font-size: 13px;
+
+  font-weight: 700;
+
+  line-height: 1.15;
+
+  pointer-events: none;
+}
+
+
+/* Individual seat price */
+
+#map .seatPrice {
+  display: block;
+
+  font-size: 12px;
+
+  font-weight: 700;
+
+  color: #ff668e;
+
+  line-height: 1.2;
+
+  pointer-events: none;
+}
+
+
+/* Status text */
+
+#map .seatStatus {
+  display: block;
+
+  min-height: 10px;
+
+  font-size: 9px;
+
+  font-weight: 800;
+
+  letter-spacing: 0.3px;
+
+  pointer-events: none;
+}
+
+
+/* ==========================================================
+   AVAILABLE SEAT
+   ========================================================== */
+
+#map .chair[data-status="available"] {
+  background: #10111a;
+
+  color: #56edaf;
+
+  border: 1px solid #56edaf;
+}
+
+
+/* Hover effect */
+
+#map .chair:not(:disabled):hover {
+  background: rgba(86,237,175,0.16);
+
+  box-shadow:
+    0 0 12px rgba(86,237,175,0.25);
+}
+
+
+/* ==========================================================
+   SELECTED SEAT
+   ========================================================== */
+
+#map .chair[data-status="selected"] {
+  background: #56edaf;
+
+  color: #08261b;
+
+  border-color: #56edaf;
+
+  box-shadow:
+    0 0 16px rgba(86,237,175,0.28);
+
+  animation: selectedSeatPulse 0.45s ease;
+}
+
+
+#map .chair[data-status="selected"] .seatPrice {
+  color: #103e30;
+}
+
+
+#map .chair[data-status="selected"] .seatStatus {
+  color: #103e30;
+}
+
+
+/* ==========================================================
+   CONFIRMED BOOKED SEAT
+   ========================================================== */
+
+#map .chair[data-status="booked"]:disabled {
+  background: rgba(229,57,80,0.18);
+
+  border: 1px solid #ec506b;
+
+  color: #ff8395;
+
+  cursor: not-allowed;
+
+  text-decoration: none;
+
+  opacity: 1;
+
+  box-shadow: none;
+}
+
+
+#map .chair[data-status="booked"] .seatPrice {
+  color: #c28b95;
+
+  text-decoration: line-through;
+}
+
+
+#map .chair[data-status="booked"] .seatStatus {
+  color: #ff7189;
+}
+
+
+/* ==========================================================
+   TEMPORARILY HELD SEAT
+   ========================================================== */
+
+#map .chair[data-status="held"]:disabled {
+  background: rgba(255,159,50,0.15);
+
+  border: 1px solid #ff9f32;
+
+  color: #ffb55e;
+
+  cursor: not-allowed;
+
+  text-decoration: none;
+
+  opacity: 1;
+
+  box-shadow: none;
+}
+
+
+#map .chair[data-status="held"] .seatPrice {
+  color: #ffc37c;
+}
+
+
+#map .chair[data-status="held"] .seatStatus {
+  color: #ffae43;
+}
+
+
+/* ==========================================================
+   OTHER UNAVAILABLE SEATS
+   ========================================================== */
+
+#map .chair[data-status="unavailable"]:disabled {
+  background: #30303e;
+
+  border-color: #48485c;
+
+  color: #aaaabd;
+
+  cursor: not-allowed;
+
+  text-decoration: none;
+
+  opacity: 1;
+
+  box-shadow: none;
+}
+
+
+#map .chair[data-status="unavailable"] .seatPrice {
+  color: #aaaabd;
+}
+
+
+/* ==========================================================
+   ACCESSIBLE SEATING
+   ========================================================== */
+
+#map .chair[data-status="accessible"] {
+  border: 2px solid #59afff;
+
+  color: #7bcaff;
+
+  background: rgba(89,175,255,0.08);
+}
+
+
+/* ==========================================================
+   CURRENT CAMERA POSITION
+   ========================================================== */
+
+#map .chair[aria-current="true"] {
+  outline: 2px solid #ffcf55;
+
+  outline-offset: 2px;
+}
+
+
+/* ==========================================================
+   KEYBOARD SUPPORT
+   ========================================================== */
+
+#map .chair:focus-visible {
+  outline: 2px solid white;
+
+  outline-offset: 3px;
+}
+
+
+/* ==========================================================
+   SCREEN DIRECTION
+   ========================================================== */
+
+#stage {
+  width: min(650px, 75%);
+
+  margin: 22px auto;
+
+  padding-top: 12px;
+
+  text-align: center;
+
+  color: #89ddff;
+
+  border-top: 3px solid #89ddff;
+
+  border-radius: 50%;
+
+  letter-spacing: 4px;
+
+  font-size: 12px;
+
+  font-weight: 700;
+}
+
+
+/* ==========================================================
+   SEAT INFORMATION
+   ========================================================== */
+
+#hint {
+  text-align: center;
+
+  font-size: 14px;
+
+  font-weight: 600;
+
+  margin: 18px auto;
+
+  color: #caff55;
+}
+
+
+/* ==========================================================
+   STICKY BOOKING SUMMARY
+   ========================================================== */
+
+#bar {
+  position: sticky;
+
+  bottom: 12px;
+
+  z-index: 20;
+
+  padding: 16px 22px;
+
+  border-radius: 20px;
+
+  background: rgba(16,17,26,0.96);
+
+  border: 1px solid #363649;
+
+  backdrop-filter: blur(20px);
+
+  -webkit-backdrop-filter: blur(20px);
+
+  box-shadow:
+    0 -8px 30px rgba(0,0,0,0.22);
+}
+
+
+#summary {
+  color: white;
+
+  font-weight: 700;
+
+  font-size: 15px;
+}
+
+
+#reserve {
+  border-radius: 40px;
+
+  min-height: 48px;
+
+  padding: 12px 28px;
+
+  font-weight: 700;
+}
+
+
+#reserve:disabled {
+  opacity: 0.45;
+
+  cursor: not-allowed;
+}
+
+
+/* ==========================================================
+   SELECTION ANIMATION
+   ========================================================== */
+
+@keyframes selectedSeatPulse {
+
+  0% {
+    box-shadow: none;
+  }
+
+  50% {
+    box-shadow:
+      0 0 24px rgba(86,237,175,0.75);
+  }
+
+  100% {
+    box-shadow:
+      0 0 16px rgba(86,237,175,0.28);
+  }
+
+}
+
+
+/* ==========================================================
+   MOBILE RESPONSIVENESS
+   ========================================================== */
+
+@media (max-width: 768px) {
+
+  body.viewing #booking {
+    width: 96%;
+  }
+
+  #map {
+    padding: 10px 6px;
+  }
+
+  #map .seatrow {
+    gap: 5px;
+  }
+
+  #map .chair,
+
+  body.viewing #map .chair {
+    width: 49px;
+
+    min-width: 49px;
+
+    height: 52px;
+  }
+
+  #map .seatrow > b {
+    min-width: 26px;
+
+    width: 26px;
+
+    font-size: 13px;
+  }
+
+  #map .seatNumberText {
+    font-size: 11px;
+  }
+
+  #map .seatPrice {
+    font-size: 10px;
+  }
+
+  #map .seatStatus {
+    font-size: 8px;
+  }
+
+  #map .chair.aisle,
+
+  body.viewing #map .chair.aisle {
+    margin-left: 20px;
+  }
+
+  #bar {
+    padding: 14px;
+
+    bottom: 6px;
+
+    flex-wrap: wrap;
+
+    gap: 12px;
+  }
+
+  #summary {
+    font-size: 13px;
+  }
+
+  #reserve {
+    min-height: 44px;
+
+    padding: 10px 20px;
+  }
+
+}
+
+
+/* ==========================================================
+   REDUCED MOTION
+   ========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  #map .chair {
+    animation: none !important;
+
+    transition: none !important;
+  }
+
+}

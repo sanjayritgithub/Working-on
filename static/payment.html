@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  >
+
+  <title>Checkout | SeatVerse</title>
+
+  <style>
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: #ffffff;
+      font-family: Inter, Arial, sans-serif;
+
+      background:
+        radial-gradient(
+          circle at 85% 10%,
+          #281942,
+          transparent 40%
+        ),
+        #090a12;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 24px 6%;
+      border-bottom: 1px solid #292a39;
+    }
+
+    .logo {
+      font-size: 25px;
+      font-weight: 800;
+    }
+
+    .logo span {
+      color: #ff396d;
+    }
+
+    .badge {
+      font-size: 12px;
+      color: #5ef0b3;
+      background: #123126;
+      padding: 10px 16px;
+      border-radius: 30px;
+    }
+
+    main {
+      width: min(1150px, 92%);
+      margin: 48px auto;
+    }
+
+    h1 {
+      font-size: clamp(28px, 4vw, 42px);
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      margin-top: 0;
+      font-size: 21px;
+    }
+
+    .muted {
+      color: #a4a4bc;
+      line-height: 1.6;
+    }
+
+    .checkout {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 24px;
+      margin-top: 32px;
+    }
+
+    .card {
+      padding: 28px;
+      background: rgba(22, 23, 37, 0.9);
+      border: 1px solid #343449;
+      border-radius: 24px;
+      backdrop-filter: blur(20px);
+    }
+
+    .timer {
+      margin: 20px 0;
+      display: flex;
+      justify-content: space-between;
+      background: #352a19;
+      color: #ffcd77;
+      padding: 16px;
+      border-radius: 14px;
+    }
+
+    .method {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 12px 0;
+      padding: 18px;
+      border: 1px solid #3b3b50;
+      border-radius: 15px;
+      cursor: pointer;
+    }
+
+    .method:has(input:checked) {
+      border-color: #59eeb5;
+      background: #15342d;
+    }
+
+    input[type="radio"] {
+      accent-color: #59eeb5;
+      width: 18px;
+      height: 18px;
+    }
+
+    .method strong {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .method small {
+      color: #b7b7c9;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+      padding: 14px 0;
+      border-bottom: 1px solid #303042;
+    }
+
+    .total {
+      display: flex;
+      justify-content: space-between;
+      font-size: 24px;
+      font-weight: 800;
+      margin: 24px 0;
+    }
+
+    button, .link {
+      display: inline-block;
+      padding: 15px 22px;
+      border-radius: 35px;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      text-align: center;
+      color: white;
+    }
+
+    .primary {
+      width: 100%;
+      background: linear-gradient(
+        110deg,
+        #ff3867,
+        #c9145b
+      );
+    }
+
+    .secondary {
+      width: 100%;
+      background: #29293b;
+      margin-top: 12px;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .notice {
+      padding: 16px;
+      margin-top: 20px;
+      font-size: 13px;
+      line-height: 1.6;
+      border-radius: 14px;
+      background: #242338;
+      color: #c9c6df;
+    }
+
+    .success {
+      text-align: center;
+      padding: 55px 24px;
+    }
+
+    .check {
+      width: 85px;
+      height: 85px;
+      margin: 0 auto 24px;
+      display: grid;
+      place-items: center;
+      background: #14392c;
+      color: #57f2ae;
+      border-radius: 50%;
+      font-size: 42px;
+    }
+
+    #message {
+      color: #ffb1bf;
+      margin-top: 16px;
+    }
+
+    #qrTickets img {
+      background: white;
+      padding: 12px;
+      border-radius: 14px;
+      width: 160px;
+      max-width: 100%;
+    }
+
+    #qrTickets {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin: 25px 0;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 750px) {
+
+      .checkout {
+        grid-template-columns: 1fr;
+      }
+
+      .card {
+        padding: 20px;
+      }
+
+      main {
+        margin-top: 25px;
+      }
+
+      header {
+        padding: 20px;
+      }
+
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+<header>
+
+  <div class="logo">
+    Seat<span>Verse</span>
+  </div>
+
+  <div class="badge">
+    Demo checkout
+  </div>
+
+</header>
+
+<main>
+
+  <section id="checkoutPage">
+
+    <h1>Complete your booking</h1>
+
+    <p class="muted">
+      Review your tickets and confirm your reservation.
+    </p>
+
+    <div class="checkout">
+
+      <div class="card">
+
+        <h2>Payment method</h2>
+
+        <label class="method">
+
+          <input
+            type="radio"
+            name="method"
+            value="UPI"
+            checked
+          >
+
+          <div>
+
+            <strong>UPI</strong>
+
+            <small>
+              Simulated UPI payment
+            </small>
+
+          </div>
+
+        </label>
+
+        <label class="method">
+
+          <input
+            type="radio"
+            name="method"
+            value="Card"
+          >
+
+          <div>
+
+            <strong>Credit / Debit card</strong>
+
+            <small>
+              Simulated card payment
+            </small>
+
+          </div>
+
+        </label>
+
+        <label class="method">
+
+          <input
+            type="radio"
+            name="method"
+            value="Net Banking"
+          >
+
+          <div>
+
+            <strong>Net Banking</strong>
+
+            <small>
+              Simulated bank payment
+            </small>
+
+          </div>
+
+        </label>
+
+        <label class="method">
+
+          <input
+            type="radio"
+            name="method"
+            value="Wallet"
+          >
+
+          <div>
+
+            <strong>Digital wallet</strong>
+
+            <small>
+              Simulated wallet payment
+            </small>
+
+          </div>
+
+        </label>
+
+        <div class="notice">
+
+          This is a demonstration checkout.
+
+          No real payment is collected.
+          Do not enter bank details, card numbers
+          or UPI PINs.
+
+        </div>
+
+      </div>
+
+      <div class="card">
+
+        <h2>Booking summary</h2>
+
+        <h3 id="eventName">
+          Loading booking...
+        </h3>
+
+        <p id="venue" class="muted"></p>
+
+        <p id="date" class="muted"></p>
+
+        <div class="timer">
+
+          <span>Seats reserved for</span>
+
+          <strong id="timer">
+            --:--
+          </strong>
+
+        </div>
+
+        <div id="tickets"></div>
+
+        <div class="total">
+
+          <span>Total</span>
+
+          <span id="total">
+            ₹0
+          </span>
+
+        </div>
+
+        <button
+          id="pay"
+          class="primary"
+          disabled
+        >
+          Confirm demo payment
+        </button>
+
+        <button
+          id="release"
+          class="secondary"
+          disabled
+        >
+          Release reservation
+        </button>
+
+        <a
+          class="link secondary"
+          href="/?wallet=1"
+        >
+          My tickets
+        </a>
+
+        <p id="message" role="status"></p>
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <section
+    id="successPage"
+    class="card success"
+    hidden
+  >
+
+    <div class="check">✓</div>
+
+    <h1>Booking confirmed</h1>
+
+    <p id="successEvent"></p>
+
+    <p class="muted">
+      Demo payment completed successfully.
+    </p>
+
+    <div id="qrTickets"></div>
+
+    <a
+      class="link primary"
+      href="/?wallet=1"
+    >
+      View my tickets
+    </a>
+
+    <a
+      class="link secondary"
+      href="/"
+    >
+      Explore more events
+    </a>
+
+  </section>
+
+</main>
+
+<script>
+
+  const el = id =>
+    document.getElementById(id);
+
+  const money = amount =>
+    "₹" + Number(amount).toLocaleString("en-IN");
+
+  const params = new URLSearchParams(
+    location.hash.slice(1)
+  );
+
+  const show = Number(
+    params.get("show")
+  );
+
+  const batch = params.get("batch");
+
+  let expiresAt = 0;
+
+  let serverOffset = 0;
+
+  let processing = false;
+
+  let active = false;
+
+  let eventDetails;
+
+  let timerId;
+
+  async function api(action, data = {}) {
+
+    const response = await fetch(
+      "/api/" + action,
+      {
+        method: "POST",
+
+        credentials: "same-origin",
+
+        headers: {
+          "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+          show,
+          ...data
+        })
+      }
+    );
+
+    const result = await response
+      .json()
+      .catch(() => ({}));
+
+    if (!response.ok) {
+
+      throw new Error(
+        result.error ||
+        "Unable to process booking."
+      );
+
+    }
+
+    return result;
+  }
+
+
+  function message(text) {
+
+    el("message").textContent = text;
+
+  }
+
+
+  function updateTimer() {
+
+    if (!active) return;
+
+    const seconds = Math.max(
+      0,
+      Math.ceil(
+        (
+          expiresAt * 1000 -
+          Date.now() -
+          serverOffset
+        ) / 1000
+      )
+    );
+
+    const minutes =
+      Math.floor(seconds / 60);
+
+    const remaining =
+      String(seconds % 60)
+        .padStart(2, "0");
+
+    el("timer").textContent =
+      minutes + ":" + remaining;
+
+    if (seconds <= 0) {
+
+      active = false;
+
+      el("pay").disabled = true;
+
+      el("release").disabled = true;
+
+      message(
+        "Reservation expired. Please book again."
+      );
+
+      clearInterval(timerId);
+
+    }
+  }
+
+
+  function showSuccess(tickets) {
+
+    active = false;
+
+    clearInterval(timerId);
+
+    el("checkoutPage").hidden = true;
+
+    el("successPage").hidden = false;
+
+    el("successEvent").textContent =
+      eventDetails.title +
+      " · " +
+      eventDetails.venue;
+
+    const container = el("qrTickets");
+
+    container.replaceChildren();
+
+    for (const ticket of tickets) {
+
+      if (ticket.state !== "paid") {
+        continue;
+      }
+
+      const card =
+        document.createElement("div");
+
+      const image =
+        document.createElement("img");
+
+      image.src =
+        "/qr/" +
+        encodeURIComponent(ticket.token);
+
+      image.alt =
+        "Entry QR for " + ticket.seat;
+
+      const label =
+        document.createElement("p");
+
+      label.textContent =
+        ticket.seat +
+        " · " +
+        money(ticket.price);
+
+      card.append(image, label);
+
+      container.append(card);
+
+    }
+  }
+
+
+  async function loadBooking() {
+
+    if (
+      !params.has("show") ||
+      !Number.isInteger(show) ||
+      !batch
+    ) {
+
+      throw new Error(
+        "Invalid booking link."
+      );
+
+    }
+
+    const [state, catalogResponse] =
+      await Promise.all([
+
+        api("state"),
+
+        fetch("/events")
+
+      ]);
+
+    if (!catalogResponse.ok) {
+
+      throw new Error(
+        "Could not load event details."
+      );
+
+    }
+
+    const catalog =
+      await catalogResponse.json();
+
+    eventDetails =
+      catalog.events.find(
+        item => item.id === show
+      );
+
+    if (!eventDetails) {
+
+      throw new Error(
+        "Event unavailable."
+      );
+
+    }
+
+    const tickets = state.mine.filter(
+      ticket =>
+        ticket.batch === batch &&
+        ticket.show === show
+    );
+
+    if (!tickets.length) {
+
+      throw new Error(
+        "Reservation expired or unavailable."
+      );
+
+    }
+
+    if (
+      tickets.every(
+        ticket => ticket.state === "paid"
+      )
+    ) {
+
+      showSuccess(tickets);
+
+      return;
+
+    }
+
+    if (
+      tickets.some(
+        ticket => ticket.state !== "held"
+      )
+    ) {
+
+      throw new Error(
+        "This reservation is no longer active."
+      );
+
+    }
+
+    if (state.gateway) {
+
+      throw new Error(
+        "Use My tickets for gateway checkout."
+      );
+
+    }
+
+    serverOffset =
+      state.now * 1000 - Date.now();
+
+    expiresAt = Math.min(
+      ...tickets.map(
+        ticket => ticket.until
+      )
+    );
+
+    el("eventName").textContent =
+      eventDetails.title;
+
+    el("venue").textContent =
+      eventDetails.venue +
+      " · " +
+      eventDetails.city;
+
+    el("date").textContent =
+      eventDetails.when;
+
+    const container = el("tickets");
+
+    container.replaceChildren();
+
+    let total = 0;
+
+    for (const ticket of tickets) {
+
+      const row =
+        document.createElement("div");
+
+      row.className = "row";
+
+      const seat =
+        document.createElement("span");
+
+      seat.textContent = ticket.seat;
+
+      const price =
+        document.createElement("strong");
+
+      price.textContent =
+        money(ticket.price);
+
+      total += Number(ticket.price);
+
+      row.append(seat, price);
+
+      container.append(row);
+
+    }
+
+    el("total").textContent =
+      money(total);
+
+    el("pay").textContent =
+      "Simulate payment · " + money(total);
+
+    active = true;
+
+    el("pay").disabled = false;
+
+    el("release").disabled = false;
+
+    clearInterval(timerId);
+
+    updateTimer();
+
+    timerId = setInterval(
+      updateTimer,
+      500
+    );
+
+  }
+
+
+  el("pay").onclick = async () => {
+
+    if (!active || processing) {
+      return;
+    }
+
+    processing = true;
+
+    el("pay").disabled = true;
+
+    el("release").disabled = true;
+
+    message("Confirming your reservation...");
+
+    try {
+
+      await api("pay", { batch });
+
+      const state = await api("state");
+
+      const tickets = state.mine.filter(
+        ticket =>
+          ticket.batch === batch &&
+          ticket.show === show
+      );
+
+      if (
+        tickets.length &&
+        tickets.every(
+          ticket => ticket.state === "paid"
+        )
+      ) {
+
+        showSuccess(tickets);
+
+      } else {
+
+        message(
+          "Check My tickets for confirmation."
+        );
+
+      }
+
+    } catch (error) {
+
+      message(error.message);
+
+    } finally {
+
+      processing = false;
+
+      el("pay").disabled = !active;
+
+      el("release").disabled = !active;
+
+    }
+
+  };
+
+
+  el("release").onclick = async () => {
+
+    if (!active || processing) {
+      return;
+    }
+
+    if (
+      !confirm("Release your reserved seats?")
+    ) {
+      return;
+    }
+
+    processing = true;
+
+    el("pay").disabled = true;
+
+    el("release").disabled = true;
+
+    try {
+
+      await api("release", { batch });
+
+      location.replace("/");
+
+    } catch (error) {
+
+      message(error.message);
+
+      processing = false;
+
+      el("pay").disabled = !active;
+
+      el("release").disabled = !active;
+
+    }
+
+  };
+
+
+  loadBooking().catch(error => {
+
+    console.error(error);
+
+    el("eventName").textContent =
+      "Checkout unavailable";
+
+    message(error.message);
+
+  });
+
+</script>
+
+</body>
+
+</html>

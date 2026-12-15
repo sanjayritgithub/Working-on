@@ -362,14 +362,22 @@ function scrollMap(id) {
 ========================================== */
 
 function draw() {
-  if (!e) return;
-
-
-  // Update mini-map
-
-  if (typeof studio !== "undefined") {
+  if (
+    typeof studio !== "undefined" &&
+    typeof studio.update === "function"
+  ) {
     studio.update();
   }
+
+  if (e.model >= 3) {
+    return;
+  }
+
+  if (!e.model) {
+    return drawZones();
+  }
+
+  // Keep the remaining existing draw code.
 
 
   // Stadium uses separate booking logic

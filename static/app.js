@@ -1,27 +1,46 @@
-/* ==========================================
+/* ==========================================================
    SEATVERSE APPLICATION
-========================================== */
+   Main booking and camera controller
+   ========================================================== */
 
-const $ = (s) => document.querySelector(s);
+"use strict";
 
-const el = (id) => $("#" + id);
+
+/* ==========================================================
+   DOM HELPERS
+   ========================================================== */
+
+const $ = (selector) =>
+  document.querySelector(selector);
+
+const el = (id) =>
+  document.getElementById(id);
 
 const dlg = $("dialog");
 
-const money = (n) =>
-  "₹" + Number(n).toLocaleString("en-IN");
+const money = (amount) =>
+  "₹" + Number(amount).toLocaleString("en-IN");
 
 
-/* ==========================================
-   GLOBAL VARIABLES
-========================================== */
+/* ==========================================================
+   APPLICATION STATE
+   ========================================================== */
 
 let events;
+
 let e;
+
 let world;
+
 let state;
 
 let busy = new Set();
+
+let bookedSeats = new Set();
+
+let heldSeats = new Set();
+
+let unavailableSeats = new Set();
 
 let picks = [];
 
@@ -39,29 +58,61 @@ let rowIndex = 0;
 
 let manualMap = false;
 
+let bookingInProgress = false;
 
-/* ==========================================
+let walletVersion = 0;
+
+let actionInProgress = false;
+
+const MAX_SEATS = 6;
+
+const DEFAULT_ZOOM = 0.5;
+
+
+/* ==========================================================
+   SAFE HTML HELPERS
+   ========================================================== */
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+
+/* ==========================================================
    NOTIFICATIONS
-========================================== */
+   ========================================================== */
 
-function notify(msg) {
-  if (dlg.open) {
-    const message = el("message");
+function notify(message) {
+  const text = String(
+    message || "Something went wrong"
+  );
 
-    if (message) {
-      message.textContent = msg;
+  if (dlg?.open) {
+    const messageElement = el("message");
+
+    if (messageElement) {
+      messageElement.textContent = text;
+      return;
     }
-
-    return;
   }
 
   const output = $("output");
 
-  output.hidden = false;
-
-  output.textContent = msg;
+  if (!output) {
+    console.warn(text);
+    return;
+  }
 
   clearTimeout(notify.timer);
+
+  output.hidden = false;
+
+  output.textContent = text;
 
   notify.timer = setTimeout(() => {
     output.hidden = true;
@@ -69,25 +120,40 @@ function notify(msg) {
 }
 
 
-window.onunhandledrejection = (ev) => {
-  console.error(ev.reason);
+/* ==========================================================
+   GLOBAL ERROR HANDLING
+   ========================================================== */
+
+window.onunhandledrejection = (event) => {
+  console.error(
+    "SeatVerse error:",
+    event.reason
+  );
 
   notify(
-    ev.reason?.message ||
-    "Something went wrong"
+    event.reason?.message ||
+    "Something went wrong. Please try again."
   );
 };
 
 
-/* ==========================================
+/* ==========================================================
    BACKEND API
-========================================== */
+   ========================================================== */
 
 async function api(action, data = {}) {
-  const res = await fetch(
+  if (!e || e.id == null) {
+    throw new Error(
+      "Please select a show first."
+    );
+  }
+
+  const response = await fetch(
     "/api/" + action,
     {
       method: "POST",
+
+      credentials: "same-origin",
 
       headers: {
         "Content-Type": "application/json"
@@ -100,27 +166,45 @@ async function api(action, data = {}) {
     }
   );
 
-  if (!res.ok) {
-    const result = await res.json()
-      .catch(() => ({}));
+  const result = await response
+    .json()
+    .catch(() => null);
 
-    throw Error(
-      res.status === 403
+  if (!response.ok) {
+    throw new Error(
+      response.status === 403
         ? "Access denied"
-        : result.error || "Request failed"
+        : result?.error ||
+          "Request failed"
     );
   }
 
-  return res.json();
+  if (result === null) {
+    throw new Error(
+      "The server returned an invalid response."
+    );
+  }
+
+  return result;
 }
 
 
-/* ==========================================
+/* ==========================================================
    MODAL WINDOW
-========================================== */
+   ========================================================== */
 
 function modal(html) {
-  el("content").innerHTML =
+  const content = el("content");
+
+  if (!content || !dlg) {
+    console.warn(
+      "Dialog elements are missing."
+    );
+
+    return;
+  }
+
+  content.innerHTML =
     html +
     '<p id="message" role="status"></p>';
 
@@ -130,63 +214,195 @@ function modal(html) {
 }
 
 
-/* ==========================================
-   LIVE SEAT AVAILABILITY
-========================================== */
+/* ==========================================================
+   MINI-MAP VISIBILITY
+   ========================================================== */
 
-async function refresh() {
-  const seq = ++version;
+function updateMiniMapVisibility() {
+  const dock = el("seatDock");
 
-  const s = await api("state");
+  const mini = el("mini");
 
-  if (seq !== version) {
-    return s;
+  if (dock) {
+    dock.hidden =
+      !viewing ||
+      !e ||
+      ![1, 2].includes(e.model);
   }
 
-  state = s;
-
-  offset =
-    s.now * 1000 - Date.now();
-
-  busy = new Set(s.busy);
-
-  picks = picks.filter(
-    (id) => !busy.has(id)
-  );
-
-  draw();
-
-  return s;
+  if (mini && (!viewing || dock)) {
+    mini.hidden = true;
+  }
 }
 
 
-/* ==========================================
+/* ==========================================================
+   BOOKING BUTTON STATE
+   ========================================================== */
+
+function updateReserveButton() {
+  const reserve = el("reserve");
+
+  if (!reserve || !e) {
+    return;
+  }
+
+  if (bookingInProgress) {
+    reserve.disabled = true;
+    return;
+  }
+
+  if (e.model) {
+    reserve.disabled =
+      !picks.length ||
+      picks.some(
+        id => busy.has(id)
+      );
+  }
+}
+
+
+/* ==========================================================
+   LIVE SEAT AVAILABILITY
+   ========================================================== */
+
+async function refresh() {
+  if (!e || e.id == null) {
+    return;
+  }
+
+  const sequence = ++version;
+
+  const showId = e.id;
+
+  const result = await api("state");
+
+  // Ignore old responses after switching shows.
+
+  if (
+    sequence !== version ||
+    e?.id !== showId
+  ) {
+    return;
+  }
+
+  state = result;
+
+  offset =
+    Number(result.now) * 1000 -
+    Date.now();
+
+  busy = new Set(
+    result.busy || []
+  );
+
+  const removedSeats = picks.filter(
+    id => busy.has(id)
+  );
+
+  picks = picks.filter(
+    id =>
+      !busy.has(id) &&
+      e.seats?.[id]
+  );
+
+  // Reset camera when another customer
+  // reserves the current seat.
+
+  if (
+    e.model &&
+    focusId &&
+    busy.has(focusId)
+  ) {
+    focusId = null;
+
+    if (viewing && world) {
+      if (picks.length) {
+        inspectSeat(
+          picks.at(-1)
+        );
+      } else {
+        frontView();
+      }
+    }
+  }
+
+  draw();
+
+  updateMiniMapVisibility();
+
+  updateReserveButton();
+
+  if (
+    removedSeats.length &&
+    !bookingInProgress
+  ) {
+    notify(
+      removedSeats.join(", ") +
+      " became unavailable."
+    );
+  }
+
+  return result;
+}
+
+
+/* ==========================================================
    START BOOKING
-========================================== */
+   ========================================================== */
 
 function start() {
   venues();
 }
 
 
-/* ==========================================
+/* ==========================================================
    STOP AUTOMATIC CAMERA
-========================================== */
+   ========================================================== */
 
 function stopTour() {
   clearTimeout(tourTimer);
+
+  tourTimer = undefined;
 }
 
 
-/* ==========================================
+/* ==========================================================
+   DEFAULT CAMERA LENS
+   FIXED INITIAL ZOOM — 0.5X
+   ========================================================== */
+
+function lens() {
+  stopTour();
+
+  if (
+    world &&
+    typeof world.lens === "function"
+  ) {
+    world.lens(DEFAULT_ZOOM);
+  }
+
+  const lensControls = el("wideLens");
+
+  if (lensControls) {
+    lensControls.hidden = true;
+  }
+}
+
+
+/* ==========================================================
    FIRST POV
-   FACING THE COMPLETE THEATRE
-========================================== */
+   CAMERA FACING THE COMPLETE THEATRE
+   ========================================================== */
 
 function frontView(auto = false) {
   stopTour();
 
-  if (!viewing || !world || !e) {
+  if (
+    !viewing ||
+    !world ||
+    !e
+  ) {
     return;
   }
 
@@ -199,35 +415,59 @@ function frontView(auto = false) {
   if (e.model) {
     picker(rowIndex);
 
-    el("row").value = rowIndex;
+    if (el("row")) {
+      el("row").value =
+        rowIndex;
+    }
   }
 
-  el("inspector").hidden = !e.model;
+  if (el("inspector")) {
+    el("inspector").hidden =
+      !e.model;
+  }
 
-  world.front(auto);
+  if (
+    typeof world.front === "function"
+  ) {
+    world.front(auto);
+  } else {
+    world.overview();
+  }
 
-  el("view").textContent =
-    e.model
-      ? "ALL SEATS"
-      : "ALL BLOCKS";
+  lens();
 
-  el("rowZoom").textContent =
-    e.model
-      ? "Zoom into row"
-      : "Zoom into block";
+  if (el("view")) {
+    el("view").textContent =
+      e.model
+        ? "ALL SEATS"
+        : "ALL BLOCKS";
+  }
 
-  el("chooseMatrix").textContent =
-    e.model
-      ? "Explore rows"
-      : "Explore blocks";
+  if (el("rowZoom")) {
+    el("rowZoom").textContent =
+      e.model
+        ? "Zoom into row"
+        : "Zoom into block";
+  }
+
+  if (el("chooseMatrix")) {
+    el("chooseMatrix").textContent =
+      e.model
+        ? "Explore rows"
+        : "Explore blocks";
+  }
 
   draw();
+
+  updateMiniMapVisibility();
+
+  updateReserveButton();
 }
 
 
-/* ==========================================
+/* ==========================================================
    EXPLORE SEATING MATRIX
-========================================== */
+   ========================================================== */
 
 function chooseMatrix() {
   if (!viewing || !world) {
@@ -236,91 +476,161 @@ function chooseMatrix() {
 
   stopTour();
 
-  el("inspector").hidden = !e.model;
+  manualMap = true;
+
+  if (el("inspector")) {
+    el("inspector").hidden =
+      !e.model;
+  }
 
   focusRow(rowIndex);
 }
 
 
-/* ==========================================
+/* ==========================================================
    FOCUS SELECTED ROW
-========================================== */
+   ========================================================== */
 
 function focusRow(index) {
   stopTour();
 
-  if (!world || !viewing || !e) {
+  if (
+    !world ||
+    !viewing ||
+    !e
+  ) {
     return;
   }
 
-  el("inspector").hidden = !e.model;
+  if (el("inspector")) {
+    el("inspector").hidden =
+      !e.model;
+  }
 
-  const blocks = Object.keys(e.seats);
+  const blocks =
+    Object.keys(e.seats);
 
   const count = e.model
-    ? e.rows
+    ? Number(e.rows)
     : blocks.length;
 
-  if (!count) return;
+  if (
+    !count ||
+    !Number.isFinite(Number(index))
+  ) {
+    return;
+  }
 
   rowIndex =
-    ((Number(index) % count) + count) % count;
+    (
+      (Number(index) % count) +
+      count
+    ) % count;
 
   focusId = null;
+
+  manualMap = true;
 
   if (e.model) {
     picker(rowIndex);
 
-    el("row").value = rowIndex;
+    if (el("row")) {
+      el("row").value =
+        rowIndex;
+    }
   }
 
   const label = e.model
     ? "Row " + rowName(rowIndex)
     : blocks[rowIndex];
 
-  el("view").textContent =
-    label + " · 3D";
+  if (el("view")) {
+    el("view").textContent =
+      label + " · 3D";
+  }
 
-  el("rowZoom").textContent = label;
+  if (el("rowZoom")) {
+    el("rowZoom").textContent =
+      label;
+  }
 
-  lens(0.5);
+  lens();
 
-  world.focusBand(rowIndex);
+  if (
+    typeof world.focusBand === "function"
+  ) {
+    world.focusBand(rowIndex);
+  } else {
+    world.overview();
+  }
 
   if (
     e.model &&
-    el("line" + rowIndex)
+    el("line" + rowIndex) &&
+    typeof scrollMap === "function"
   ) {
     scrollMap();
   }
 
   draw();
+
+  updateMiniMapVisibility();
+
+  updateReserveButton();
 }
 
 
-/* ==========================================
+/* ==========================================================
    PREVIOUS AND NEXT ROW
-========================================== */
+   ========================================================== */
 
 function moveRow(delta) {
-  focusRow(rowIndex + delta);
+  focusRow(
+    rowIndex + Number(delta)
+  );
 }
 
 
-/* ==========================================
+/* ==========================================================
    EXIT BOOKING
-========================================== */
+   ========================================================== */
 
 function home() {
   stopTour();
 
   manualMap = false;
 
-  el("cameraBar").hidden = true;
-
   viewing = false;
 
-  el("inspector").hidden = true;
+  picks = [];
+
+  focusId = null;
+
+  rowIndex = 0;
+
+  idx = 0;
+
+  zone = null;
+
+  qty = 1;
+
+  // Invalidate previous availability requests.
+
+  version++;
+
+  walletVersion++;
+
+  if (el("cameraBar")) {
+    el("cameraBar").hidden = true;
+  }
+
+  if (el("wideLens")) {
+    el("wideLens").hidden = true;
+  }
+
+  if (el("inspector")) {
+    el("inspector").hidden = true;
+  }
 
   document.body.classList.remove(
     "book",
@@ -335,62 +645,110 @@ function home() {
 
   el("browse").hidden = false;
 
-  el("next").hidden = true;
+  if (el("next")) {
+    el("next").hidden = true;
+  }
 
-  picks = [];
+  if (el("parking")) {
+    el("parking").checked = false;
+  }
 
-  focusId = null;
+  if (el("snack")) {
+    el("snack").checked = false;
+  }
+
+  if (el("seatDock")) {
+    el("seatDock").hidden = true;
+  }
+
+  if (el("mini")) {
+    el("mini").hidden = true;
+  }
+
+  if (
+    world &&
+    e &&
+    e.model < 3
+  ) {
+    world.overview();
+  }
+
+  updateMiniMapVisibility();
 }
 
 
-/* ==========================================
+/* ==========================================================
    FULL MAP AND OVERVIEW
-========================================== */
+   ========================================================== */
 
 function overview() {
   stopTour();
 
-  if (!e) return;
+  if (!e) {
+    return;
+  }
+
+  manualMap = true;
+
+  focusId = null;
 
   if (viewing) {
-    el("inspector").hidden = !e.model;
+    if (el("inspector")) {
+      el("inspector").hidden =
+        !e.model;
+    }
 
-    el("rowZoom").textContent =
-      e.model
-        ? "Zoom into row"
-        : "Zoom into block";
+    if (el("rowZoom")) {
+      el("rowZoom").textContent =
+        e.model
+          ? "Zoom into row"
+          : "Zoom into block";
+    }
 
     rowIndex = e.model
       ? Math.floor(e.rows / 2)
       : 0;
   }
 
-  focusId = null;
-
   if (viewing && e.model) {
     picker(rowIndex);
+
+    if (el("row")) {
+      el("row").value =
+        rowIndex;
+    }
   }
 
-  el("view").textContent =
-    "SIMULATED VIEW";
-
-  world?.overview();
+  if (el("view")) {
+    el("view").textContent =
+      "SIMULATED VIEW";
+  }
 
   if (world) {
-    lens(0.5);
+    world.overview();
+
+    lens();
   }
 
   if (viewing) {
     draw();
   }
+
+  updateMiniMapVisibility();
+
+  updateReserveButton();
 }
 
 
-/* ==========================================
-   UPDATED 2D AND 3D BOOKING MODE
-========================================== */
+/* ==========================================================
+   SWITCH BETWEEN 2D AND 3D
+   ========================================================== */
 
 function seatMode(on, id) {
+  if (!e) {
+    return;
+  }
+
   if (on && !world) {
     return notify(
       "3D needs WebGL. You can still book in 2D."
@@ -399,90 +757,149 @@ function seatMode(on, id) {
 
   stopTour();
 
-  viewing = on;
+  viewing = Boolean(on);
 
-  el("cameraBar").hidden = !on;
+  manualMap = false;
+
+  if (el("cameraBar")) {
+    el("cameraBar").hidden =
+      !viewing;
+  }
+
+  // Hide the previous lens buttons.
+
+  if (el("wideLens")) {
+    el("wideLens").hidden = true;
+  }
 
   document.body.classList.toggle(
     "viewing",
-    on
+    viewing
   );
 
-  // 3D theatre visibility
+  // Show 3D theatre.
 
-  el("hero").hidden = !on;
+  el("hero").hidden =
+    !viewing;
 
-  // Keep the complete seating matrix
-  // visible in both 2D and 3D
+  // Keep the seating matrix visible
+  // in both 2D and 3D.
 
-  el("plan").hidden = !e.model;
+  el("plan").hidden =
+    !e.model;
 
-  // Concert blocks
+  // Concert blocks.
 
-  el("zones").hidden = !!e.model;
+  el("zones").hidden =
+    Boolean(e.model);
 
-  // Seat information
+  // Seat information.
 
-  el("inspector").hidden =
-    !on || !e.model;
+  if (el("inspector")) {
+    el("inspector").hidden =
+      !viewing || !e.model;
+  }
 
-  el("preview").textContent =
-    e.model
-      ? "View from seat"
-      : "Preview block";
+  if (el("preview")) {
+    el("preview").textContent =
+      e.model
+        ? "View from seat"
+        : "Preview block";
+  }
 
   el("three").classList.toggle(
     "active",
-    on
+    viewing
   );
 
   el("two").classList.toggle(
     "active",
-    !on
+    !viewing
   );
 
-  el("next").hidden =
-    !on || picks.length < 2;
+  if (el("next")) {
+    el("next").hidden =
+      !viewing ||
+      picks.length < 2;
+  }
 
-  if (on) {
-    overview();
-
+  if (viewing) {
     if (!e.model) {
-      if (zone) {
+      // Concert arena.
+
+      if (
+        zone &&
+        e.seats[zone]
+      ) {
         showView(zone);
+      } else {
+        overview();
       }
 
-    } else if (id || picks.length) {
-      inspectSeat(
-        id || picks.at(-1)
-      );
-
     } else {
-      frontView(true);
+      // Cinema and comedy seating.
+
+      const selectedId =
+        id || picks.at(-1);
+
+      if (
+        selectedId &&
+        e.seats[selectedId] &&
+        !busy.has(selectedId)
+      ) {
+        inspectSeat(selectedId);
+
+      } else {
+        // First POV faces the entire seating.
+
+        frontView(true);
+      }
     }
   }
 
   draw();
 
-  if (on) {
+  updateMiniMapVisibility();
+
+  updateReserveButton();
+
+  if (viewing && el("modes")) {
     el("modes").scrollIntoView({
-      block: "start"
+      block: "start",
+
+      behavior: matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches
+        ? "auto"
+        : "smooth"
     });
   }
 }
 
 
-/* ==========================================
+/* ==========================================================
    PREVIEW SELECTED TICKET
-========================================== */
+   ========================================================== */
 
 function previewChoice() {
+  if (!e) {
+    return;
+  }
+
   if (!e.model) {
+    if (!zone) {
+      return notify(
+        "Select a block first"
+      );
+    }
+
     return seatMode(true);
   }
 
   if (!picks.length) {
-    return notify("Select a seat first");
+    return notify(
+      "Select a seat first"
+    );
   }
 
   idx = 0;
@@ -494,32 +911,53 @@ function previewChoice() {
 }
 
 
-/* ==========================================
-   SELECTED SEAT CAMERA
-========================================== */
+/* ==========================================================
+   SELECTED SEAT POV
+   ========================================================== */
 
 function showView(id) {
-  if (!e || !e.seats[id]) {
+  if (!e?.seats?.[id]) {
     return;
   }
 
-  if (viewing) {
-    el("inspector").hidden = !e.model;
+  const seat = e.seats[id];
+
+  if (e.model && busy.has(id)) {
+    return notify(
+      "Seat unavailable"
+    );
   }
 
   stopTour();
 
-  rowIndex = e.model
-    ? e.seats[id].r
-    : Object.keys(e.seats).indexOf(id);
+  manualMap = false;
 
-  el("rowZoom").textContent =
-    e.model
-      ? "Back to row"
-      : "Back to block";
+  if (
+    viewing &&
+    el("inspector")
+  ) {
+    el("inspector").hidden =
+      !e.model;
+  }
+
+  rowIndex = e.model
+    ? seat.r
+    : Object.keys(
+        e.seats
+      ).indexOf(id);
+
+  if (el("rowZoom")) {
+    el("rowZoom").textContent =
+      e.model
+        ? "Back to row"
+        : "Back to block";
+  }
 
   if (e.model) {
-    el("row").value = rowIndex;
+    if (el("row")) {
+      el("row").value =
+        rowIndex;
+    }
 
     hint(id);
   }
@@ -528,58 +966,167 @@ function showView(id) {
     return;
   }
 
-  el("view").textContent =
-    id +
-    " · " +
-    money(e.seats[id].price) +
-    " · SIMULATION";
+  if (el("view")) {
+    el("view").textContent =
+      id +
+      " · " +
+      money(seat.price) +
+      " · SIMULATED VIEW";
+  }
+
+  // Camera moves to selected seat.
 
   world.preview(id);
 
-  lens(0.5);
+  // Default ultra-wide camera.
+
+  lens();
 
   draw();
+
+  updateMiniMapVisibility();
+
+  updateReserveButton();
 }
 
 
-/* ==========================================
-   SELECT AND UNSELECT SEATS
-========================================== */
+/* ==========================================================
+   AUTOMATIC MAP POSITIONING
+   ========================================================== */
+
+function positionSeatMap(id) {
+  if (
+    !e?.model ||
+    !e.seats?.[id]
+  ) {
+    return;
+  }
+
+  if (
+    typeof scrollMap === "function" &&
+    el("line" + e.seats[id].r)
+  ) {
+    scrollMap(id);
+  }
+
+  const grid = el("seatDockGrid");
+
+  if (!grid || grid.hidden) {
+    return;
+  }
+
+  const button = Array.from(
+    grid.querySelectorAll(
+      "[data-seat]"
+    )
+  ).find(
+    item => item.dataset.seat === id
+  );
+
+  if (!button) {
+    return;
+  }
+
+  const gridRect =
+    grid.getBoundingClientRect();
+
+  const seatRect =
+    button.getBoundingClientRect();
+
+  const outside =
+    seatRect.left < gridRect.left ||
+    seatRect.right > gridRect.right ||
+    seatRect.top < gridRect.top ||
+    seatRect.bottom > gridRect.bottom;
+
+  if (outside) {
+    grid.scrollTo({
+      left:
+        grid.scrollLeft +
+        seatRect.left -
+        gridRect.left -
+        grid.clientWidth / 2 +
+        seatRect.width / 2,
+
+      top:
+        grid.scrollTop +
+        seatRect.top -
+        gridRect.top -
+        grid.clientHeight / 2 +
+        seatRect.height / 2,
+
+      behavior: matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches
+        ? "auto"
+        : "smooth"
+    });
+  }
+}
+
+
+/* ==========================================================
+   SELECT AND DESELECT SEATS
+   ========================================================== */
 
 function pick(id) {
   if (!e?.seats?.[id]) {
     return;
   }
 
-  // Concert zone selection
+  if (bookingInProgress) {
+    return notify(
+      "Your reservation is being processed."
+    );
+  }
+
+  const seat = e.seats[id];
+
+  // Concert block selection.
 
   if (!e.model) {
     return selectZone(id);
   }
 
-  // Remove an already selected seat
+  // Deselect existing seat.
 
   if (picks.includes(id)) {
     picks = picks.filter(
-      (seatId) => seatId !== id
+      seatId => seatId !== id
     );
 
-    if (viewing && focusId === id) {
-      if (picks.length) {
-        inspectSeat(
-          picks.at(-1)
-        );
-      } else {
-        frontView();
+    if (focusId === id) {
+      focusId = null;
+
+      if (viewing) {
+        if (picks.length) {
+          const previousSeat =
+            picks.at(-1);
+
+          inspectSeat(previousSeat);
+
+          positionSeatMap(
+            previousSeat
+          );
+
+        } else {
+          frontView();
+        }
       }
     }
 
+    hint(picks.at(-1));
+
     draw();
+
+    updateMiniMapVisibility();
+
+    updateReserveButton();
 
     return;
   }
 
-  // Prevent booked seat selection
+  // Prevent selection of unavailable seats.
 
   if (busy.has(id)) {
     return notify(
@@ -587,41 +1134,74 @@ function pick(id) {
     );
   }
 
-  // Booking limit
+  // Maximum ticket limit.
 
-  if (picks.length >= 6) {
+  if (picks.length >= MAX_SEATS) {
     return notify(
       "Maximum six seats"
     );
   }
 
-  // Add new seat
+  // Add new seat.
 
   picks.push(id);
 
-  rowIndex = e.seats[id].r;
+  rowIndex = seat.r;
 
-  el("row").value = rowIndex;
+  if (el("row")) {
+    el("row").value =
+      rowIndex;
+  }
 
-  // Move 3D camera to selected seat
+  // Move camera to the selected seat.
 
-  if (viewing) {
+  if (viewing && world) {
     inspectSeat(id);
   } else {
     hint(id);
   }
 
   draw();
+
+  positionSeatMap(id);
+
+  updateMiniMapVisibility();
+
+  updateReserveButton();
+
+  // Display special seat information.
+
+  if (seat.limited) {
+    notify(
+      id +
+      " · Limited or side view"
+    );
+
+  } else if (seat.access) {
+    notify(
+      id +
+      " · Accessible seating"
+    );
+  }
 }
 
 
-/* ==========================================
-   SWITCH BETWEEN SELECTED SEATS
-========================================== */
+/* ==========================================================
+   SWITCH BETWEEN SELECTED SEAT VIEWS
+   ========================================================== */
 
 function compare() {
   if (!picks.length) {
-    return;
+    return notify(
+      "Select seats to compare"
+    );
+  }
+
+  if (!viewing) {
+    return seatMode(
+      true,
+      picks[0]
+    );
   }
 
   const nextIndex =
@@ -629,17 +1209,58 @@ function compare() {
       picks.indexOf(focusId) + 1
     ) % picks.length;
 
-  inspectSeat(
-    picks[nextIndex]
-  );
+  const nextSeat =
+    picks[nextIndex];
+
+  if (
+    nextSeat &&
+    !busy.has(nextSeat)
+  ) {
+    inspectSeat(nextSeat);
+
+    positionSeatMap(nextSeat);
+  }
 }
 
 
-/* ==========================================
+/* ==========================================================
+   RETURN TO SELECTED SEAT
+   ========================================================== */
+
+function returnToSeat() {
+  if (!picks.length) {
+    return frontView();
+  }
+
+  const id = picks.at(-1);
+
+  if (!viewing) {
+    return seatMode(true, id);
+  }
+
+  if (!busy.has(id)) {
+    inspectSeat(id);
+
+    positionSeatMap(id);
+  }
+}
+
+
+/* ==========================================================
    RESERVE TICKETS
-========================================== */
+   ========================================================== */
 
 async function hold() {
+  if (bookingInProgress) {
+    return;
+  }
+
+  if (!e) {
+    return notify(
+      "Choose a show first"
+    );
+  }
+
   if (e.model && !picks.length) {
     return notify(
       "Choose a seat first"
@@ -652,112 +1273,296 @@ async function hold() {
     );
   }
 
-  await api("hold", {
-    ...(
-      e.model
-        ? { seats: picks }
-        : { zone, quantity: qty }
-    ),
-
-    parking:
-      el("parking").checked,
-
-    snack:
-      el("snack").checked
-  });
-
-  el("parking").checked = false;
-
-  el("snack").checked = false;
-
-  zone = null;
-
-  qty = 1;
-
-  focusId = null;
-
-  picks = [];
-
-  if (viewing) {
-    overview();
+  if (
+    e.model &&
+    picks.length > MAX_SEATS
+  ) {
+    return notify(
+      "Maximum six seats"
+    );
   }
 
-  await wallet();
+  if (
+    e.model &&
+    picks.some(
+      id => busy.has(id)
+    )
+  ) {
+    return notify(
+      "Some selected seats are unavailable."
+    );
+  }
+
+  const reserveButton =
+    el("reserve");
+
+  const originalText =
+    reserveButton?.textContent;
+
+  const selectedSeats =
+    [...picks];
+
+  const showId = e.id;
+
+  bookingInProgress = true;
+
+  if (reserveButton) {
+    reserveButton.disabled = true;
+
+    reserveButton.textContent =
+      "Reserving tickets...";
+  }
+
+  let reservationConfirmed = false;
+
+  try {
+    await api("hold", {
+      ...(
+        e.model
+          ? {
+              seats: selectedSeats
+            }
+          : {
+              zone,
+              quantity: qty
+            }
+      ),
+
+      parking:
+        el("parking")?.checked || false,
+
+      snack:
+        el("snack")?.checked || false
+    });
+
+    reservationConfirmed = true;
+
+    if (e?.id !== showId) {
+      notify(
+        "Tickets held. Open My tickets."
+      );
+
+      return;
+    }
+
+    if (el("parking")) {
+      el("parking").checked = false;
+    }
+
+    if (el("snack")) {
+      el("snack").checked = false;
+    }
+
+    zone = null;
+
+    qty = 1;
+
+    focusId = null;
+
+    picks = [];
+
+    rowIndex = 0;
+
+    if (viewing) {
+      overview();
+    }
+
+    await wallet();
+
+  } catch (error) {
+    console.error(
+      "Reservation error:",
+      error
+    );
+
+    if (reservationConfirmed) {
+      notify(
+        "Tickets held. Reopen My tickets to continue."
+      );
+    } else {
+      notify(
+        error.message ||
+        "Unable to confirm reservation. Check My tickets."
+      );
+    }
+
+    if (e?.id === showId) {
+      await refresh()
+        .catch(console.error);
+    }
+
+  } finally {
+    bookingInProgress = false;
+
+    if (reserveButton) {
+      reserveButton.textContent =
+        originalText;
+    }
+
+    if (e?.id === showId) {
+      draw();
+
+      updateReserveButton();
+    }
+  }
 }
 
 
-/* ==========================================
-   PAYMENT AND CANCELLATION
-========================================== */
+/* ==========================================================
+   PAYMENT AND TICKET ACTIONS
+   ========================================================== */
 
 async function act(
   action,
   batch,
   token
 ) {
-  if (
-    state.gateway &&
-    action === "pay"
-  ) {
-    return payTest(batch);
+  if (actionInProgress) {
+    return;
   }
 
-  if (
-    state.gateway &&
-    action === "cancel"
-  ) {
-    await sendJSON(
-      "/ticket/refund",
-      { token }
+  if (!state) {
+    return notify(
+      "Please refresh My tickets."
+    );
+  }
+
+  actionInProgress = true;
+
+  try {
+    // Razorpay test checkout.
+
+    if (
+      state.gateway &&
+      action === "pay"
+    ) {
+      if (
+        typeof payTest !== "function"
+      ) {
+        throw new Error(
+          "Payment integration is unavailable."
+        );
+      }
+
+      return await payTest(batch);
+    }
+
+    // Gateway refund.
+
+    if (
+      state.gateway &&
+      action === "cancel"
+    ) {
+      if (
+        typeof sendJSON !== "function"
+      ) {
+        throw new Error(
+          "Refund integration is unavailable."
+        );
+      }
+
+      await sendJSON(
+        "/ticket/refund",
+        { token }
+      );
+
+      return await wallet();
+    }
+
+    // Demo split payment.
+
+    if (action === "split") {
+      return await splitDemo(batch);
+    }
+
+    // Other booking actions.
+
+    await api(action, {
+      batch,
+      token
+    });
+
+    await wallet();
+
+    if (action === "fail") {
+      notify(
+        "Demo payment failed. Seats released."
+      );
+    }
+
+    if (action === "release") {
+      notify(
+        "Reservation released."
+      );
+    }
+
+  } catch (error) {
+    console.error(
+      "Ticket action error:",
+      error
     );
 
-    return wallet();
-  }
-
-  if (action === "split") {
-    return splitDemo(batch);
-  }
-
-  await api(action, {
-    batch,
-    token
-  });
-
-  await wallet();
-
-  if (action === "fail") {
     notify(
-      "Demo payment failed. Seats released."
+      error.message ||
+      "Unable to complete this action."
     );
+
+  } finally {
+    actionInProgress = false;
   }
 }
 
 
-/* ==========================================
+/* ==========================================================
    MY TICKETS
-========================================== */
+   ========================================================== */
 
 async function wallet() {
-  const bookingState = await refresh();
+  const requestId = ++walletVersion;
 
-  if (!bookingState) return;
+  const showId = e?.id;
 
-  let html = "<h2>My tickets</h2>";
+  const bookingState =
+    await refresh() ||
+    (
+      e?.id === showId
+        ? state
+        : null
+    );
+
+  if (
+    !bookingState ||
+    requestId !== walletVersion ||
+    e?.id !== showId
+  ) {
+    return;
+  }
+
+  const tickets =
+    Array.isArray(bookingState.mine)
+      ? bookingState.mine
+      : [];
+
+  let html =
+    "<h2>My tickets</h2>";
 
   const batches = new Set(
-    bookingState.mine.map(
-      (ticket) => ticket.batch
+    tickets.map(
+      ticket => ticket.batch
     )
   );
 
   for (const batch of batches) {
-    const group =
-      bookingState.mine.filter(
-        (ticket) =>
-          ticket.batch === batch
-      );
+    const group = tickets.filter(
+      ticket =>
+        ticket.batch === batch
+    );
 
     const first = group[0];
+
+    if (!first) {
+      continue;
+    }
 
     const show = showsById.get(
       first.show
@@ -766,7 +1571,8 @@ async function wallet() {
     if (!show) {
       html += `
         <p>
-          Archived show · ${first.state}
+          Archived show ·
+          ${escapeHtml(first.state)}
         </p>
       `;
 
@@ -776,20 +1582,26 @@ async function wallet() {
     html += `
       <hr>
 
-      <b>${show.title}</b>
+      <b>
+        ${escapeHtml(show.title)}
+      </b>
 
       <p>
-        ${show.city}
-        · ${show.venue}
-        · ${show.when}
+        ${escapeHtml(show.city)}
+        ·
+        ${escapeHtml(show.venue)}
+        ·
+        ${escapeHtml(show.when)}
       </p>
     `;
+
+    /* Held tickets */
 
     if (first.state === "held") {
       const seatDetails = group
         .map(
-          (ticket) =>
-            ticket.seat +
+          ticket =>
+            escapeHtml(ticket.seat) +
             " " +
             money(ticket.price)
         )
@@ -797,7 +1609,7 @@ async function wallet() {
 
       const total = group.reduce(
         (sum, ticket) =>
-          sum + ticket.price,
+          sum + Number(ticket.price),
         0
       );
 
@@ -819,63 +1631,104 @@ async function wallet() {
         </p>
 
         <p>
-          Final total above ·
-          <span data-time="${first.until}">
-          </span>
+          Reservation expires in
+
+          <span
+            data-time="${Number(first.until)}"
+          ></span>
         </p>
       `;
 
       const actions =
         bookingState.gateway
           ? [
-              ["pay", "Pay · Razorpay test"],
-              ["release", "Release"]
+              [
+                "pay",
+                "Pay · Razorpay test"
+              ],
+              [
+                "release",
+                "Release"
+              ]
             ]
           : [
-              ["pay", "Simulate payment"],
-              ["split", "Split with friends · demo"],
-              ["fail", "Fail"],
-              ["release", "Release"]
+              [
+                "pay",
+                "Simulate payment"
+              ],
+              [
+                "split",
+                "Split with friends · demo"
+              ],
+              [
+                "fail",
+                "Fail"
+              ],
+              [
+                "release",
+                "Release"
+              ]
             ];
 
-      for (const [action, label] of actions) {
+      for (
+        const [action, label]
+        of actions
+      ) {
         html += `
           <button
-            onclick="act('${action}','${batch}')"
+            type="button"
+            data-ticket-action="${action}"
+            data-batch="${escapeHtml(batch)}"
           >
-            ${label}
+            ${escapeHtml(label)}
           </button>
         `;
       }
 
     } else {
+      /* Paid, cancelled and expired tickets */
+
       for (const ticket of group) {
         html += `
           <p>
-            ${ticket.seat}
+            ${escapeHtml(ticket.seat)}
+
             · ${money(ticket.price)}
-            · ${ticket.state}
+
+            · ${escapeHtml(ticket.state)}
           </p>
         `;
 
-        if (!bookingState.gateway) {
+        if (
+          !bookingState.gateway &&
+          typeof moveControl === "function"
+        ) {
           html += moveControl(
             ticket,
             show
           );
         }
 
-        if (ticket.state === "paid") {
+        if (
+          ticket.state === "paid" &&
+          ticket.token
+        ) {
+          const safeToken =
+            encodeURIComponent(
+              ticket.token
+            );
+
           html += `
             <button
-              onclick="gift('${ticket.token}')"
+              type="button"
+              data-transfer-token="${escapeHtml(ticket.token)}"
             >
-              Transfer
+              Transfer ticket
             </button>
 
             <p>
               <a
-                href="/pass/google/${ticket.token}"
+                href="/pass/google/${safeToken}"
                 target="_blank"
                 rel="noreferrer"
                 style="color:#a8dcff"
@@ -886,33 +1739,43 @@ async function wallet() {
               ·
 
               <a
-                href="/pass/apple/${ticket.token}"
+                href="/pass/apple/${safeToken}"
                 target="_blank"
                 rel="noreferrer"
                 style="color:#a8dcff"
               >
                 Apple Wallet
               </a>
-
-              (issuer setup required)
             </p>
 
-            <img
-              alt="Entry QR"
-              src="/qr/${ticket.token}"
-            >
-
-            <code>
-              ${ticket.token}
-            </code>
+            <small>
+              Wallet issuer setup required
+            </small>
 
             <br>
 
-            <button
-              onclick="
-                if(confirm('Cancel this ticket?'))
-                act('cancel',null,'${ticket.token}')
+            <img
+              alt="Entry QR"
+              src="/qr/${safeToken}"
+              style="
+                width:180px;
+                max-width:100%;
+                margin:16px 0;
+                border-radius:12px;
               "
+            >
+
+            <br>
+
+            <code>
+              ${escapeHtml(ticket.token)}
+            </code>
+
+            <br><br>
+
+            <button
+              type="button"
+              data-cancel-token="${escapeHtml(ticket.token)}"
             >
               Cancel ticket
             </button>
@@ -922,83 +1785,154 @@ async function wallet() {
     }
   }
 
-  modal(
-    html +
-    (
-      bookingState.mine.length
-        ? ""
-        : "No bookings yet."
+  if (!tickets.length) {
+    html += `
+      <p>
+        No bookings yet.
+      </p>
+    `;
+  }
+
+  modal(html);
+
+  /* Attach ticket action handlers */
+
+  const content = el("content");
+
+  content
+    .querySelectorAll(
+      "[data-ticket-action]"
     )
-  );
+    .forEach(button => {
+      button.onclick = () => {
+        act(
+          button.dataset.ticketAction,
+          button.dataset.batch
+        );
+      };
+    });
+
+  /* Ticket transfers */
+
+  content
+    .querySelectorAll(
+      "[data-transfer-token]"
+    )
+    .forEach(button => {
+      button.onclick = () => {
+        if (
+          typeof gift !== "function"
+        ) {
+          return notify(
+            "Ticket transfer is unavailable."
+          );
+        }
+
+        gift(
+          button.dataset.transferToken
+        );
+      };
+    });
+
+  /* Ticket cancellation */
+
+  content
+    .querySelectorAll(
+      "[data-cancel-token]"
+    )
+    .forEach(button => {
+      button.onclick = () => {
+        const confirmed = confirm(
+          "Cancel this ticket?"
+        );
+
+        if (confirmed) {
+          act(
+            "cancel",
+            null,
+            button.dataset.cancelToken
+          );
+        }
+      };
+    });
 
   clock();
 }
 
 
-/* ==========================================
+/* ==========================================================
    BOOKING COUNTDOWN
-========================================== */
+   ========================================================== */
 
 function clock() {
   document
     .querySelectorAll("[data-time]")
-    .forEach((element) => {
+    .forEach(element => {
+      const expiresAt =
+        Number(element.dataset.time);
+
       const left = Math.ceil(
         (
-          element.dataset.time * 1000 -
+          expiresAt * 1000 -
           Date.now() -
           offset
         ) / 1000
       );
 
-      element.textContent =
-        left > 0
-          ? Math.floor(left / 60) +
-            ":" +
-            String(left % 60).padStart(
-              2,
-              "0"
-            )
-          : "Expired · reopen tickets";
+      if (left > 0) {
+        const minutes =
+          Math.floor(left / 60);
+
+        const seconds =
+          String(left % 60)
+            .padStart(2, "0");
+
+        element.textContent =
+          minutes + ":" + seconds;
+
+      } else {
+        element.textContent =
+          "Expired · reopen tickets";
+      }
     });
 }
 
 
-/* ==========================================
-   DEFAULT CAMERA ZOOM
-========================================== */
-
-function lens() {
-  stopTour();
-
-  world?.lens(0.5);
-}
-
-
-/* ==========================================
+/* ==========================================================
    SPLIT PAYMENT DEMO
-========================================== */
+   ========================================================== */
 
 async function splitDemo(batch) {
-  const people = Number(
-    prompt(
-      "How many people? 2–6. The first split is fixed for this hold.",
-      sessionStorage.partySize || 2
-    )
+  const input = prompt(
+    "How many people? 2–6. The first split is fixed for this hold.",
+    sessionStorage.partySize || 2
   );
+
+  if (input === null) {
+    return;
+  }
+
+  const people = Number(input);
 
   if (
     !Number.isInteger(people) ||
     people < 2 ||
     people > 6
   ) {
-    return;
+    return notify(
+      "Enter a number between 2 and 6."
+    );
   }
 
-  const res = await fetch(
+  sessionStorage.partySize =
+    String(people);
+
+  const response = await fetch(
     "/contributions",
     {
       method: "POST",
+
+      credentials: "same-origin",
 
       headers: {
         "Content-Type": "application/json"
@@ -1011,33 +1945,42 @@ async function splitDemo(batch) {
     }
   );
 
-  if (!res.ok) {
+  if (!response.ok) {
     return notify(
       "Hold ended. Refresh My tickets."
     );
   }
 
-  const { shares } = await res.json();
+  const result = await response.json();
 
-  const links = shares.map(
-    (share, index) => `
-      <p>
-        <a
-          style="color:#acf"
-          target="_blank"
-          rel="noreferrer"
-          href="/static/share.html#${share.code}"
-        >
-          Share ${index + 1}
-          · ₹${share.amount}
-          ${share.done ? "✓" : ""}
-        </a>
-      </p>
-    `
-  ).join("");
+  const shares =
+    result.shares || [];
+
+  const links = shares
+    .map(
+      (share, index) => `
+        <p>
+          <a
+            style="color:#acf"
+            target="_blank"
+            rel="noreferrer"
+            href="/static/share.html#${encodeURIComponent(share.code)}"
+          >
+            Share ${index + 1}
+
+            · ${money(share.amount)}
+
+            ${share.done ? "✓" : ""}
+          </a>
+        </p>
+      `
+    )
+    .join("");
 
   modal(`
-    <h2>Test shares</h2>
+    <h2>
+      Test shares
+    </h2>
 
     <p>
       Open each link on this local server.
@@ -1046,57 +1989,126 @@ async function splitDemo(batch) {
 
     ${links}
 
-    <button onclick="wallet()">
+    <button
+      type="button"
+      id="refreshWallet"
+    >
       Refresh tickets
     </button>
   `);
+
+  if (el("refreshWallet")) {
+    el("refreshWallet").onclick =
+      wallet;
+  }
 }
 
 
-/* ==========================================
+/* ==========================================================
    LIVE WEBSOCKET SUPPORT
-========================================== */
+   ========================================================== */
 
-window.seatFeed = () => e?.id;
+window.seatFeed = () => {
+  return e?.id;
+};
 
-window.seatRefresh = () => refresh();
-
-
-/* ==========================================
-   MATRIX HOVER AND KEYBOARD SUPPORT
-========================================== */
-
-el("map").onpointerover =
-el("map").onfocusin = (event) => {
-  const button = event.target.closest(
-    "[data-id]"
-  );
-
-  if (button) {
-    hint(button.dataset.id);
+window.seatRefresh = () => {
+  if (!e) {
+    return;
   }
-};
 
-el("map").onpointerleave = () => {
-  hint(
-    picks.at(-1)
-  );
+  return refresh();
 };
 
 
-/* ==========================================
+/* ==========================================================
+   SEAT HOVER AND KEYBOARD SUPPORT
+   ========================================================== */
+
+const seatMapElement = el("map");
+
+if (seatMapElement) {
+  seatMapElement.onpointerover =
+  seatMapElement.onfocusin =
+    (event) => {
+      const button =
+        event.target.closest(
+          "[data-id]"
+        );
+
+      if (!button) {
+        return;
+      }
+
+      const id = button.dataset.id;
+
+      if (e?.seats?.[id]) {
+        hint(id);
+      }
+    };
+
+  seatMapElement.onpointerleave =
+    () => {
+      hint(
+        focusId ||
+        picks.at(-1)
+      );
+    };
+}
+
+
+/* ==========================================================
+   HIDE OLD CAMERA ZOOM BUTTONS
+   ========================================================== */
+
+function hideLensControls() {
+  const controls = el("wideLens");
+
+  if (controls) {
+    controls.hidden = true;
+
+    controls.style.display = "none";
+  }
+}
+
+hideLensControls();
+
+
+/* ==========================================================
    INITIALISE APPLICATION
-========================================== */
+   ========================================================== */
 
-init()
-  .then(() => {
-    el("loading").hidden = true;
-  })
-  .catch((error) => {
-    console.error(error);
+async function initialiseSeatVerse() {
+  try {
+    await init();
 
-    el("loading").hidden = false;
+    hideLensControls();
 
-    el("loadText").textContent =
-      "Could not load shows. Start app.py and open http://127.0.0.1:8095";
-  });
+    updateMiniMapVisibility();
+
+    if (el("loading")) {
+      el("loading").hidden = true;
+    }
+
+    console.log(
+      "SeatVerse initialised successfully."
+    );
+
+  } catch (error) {
+    console.error(
+      "SeatVerse initialisation failed:",
+      error
+    );
+
+    if (el("loading")) {
+      el("loading").hidden = false;
+    }
+
+    if (el("loadText")) {
+      el("loadText").textContent =
+        "Could not load shows. Start app.py and open http://127.0.0.1:8095";
+    }
+  }
+}
+
+initialiseSeatVerse();
