@@ -232,4 +232,4 @@ if __name__=='__main__':
     from commerce import worker
     worker(transaction)
     print('SeatVerse http://127.0.0.1:8095',flush=True)
-    serve(app,host=os.getenv('SV_BIND','127.0.0.1'),port=8095,threads=16,connection_limit=1500,backlog=1500,asyncore_use_poll=True, **(dict(trusted_proxy='*',trusted_proxy_headers={'x-forwarded-for','x-forwarded-proto'}) if public else {}))
+    serve(app,host=os.getenv('SV_BIND','127.0.0.1'),port=8095,threads=16,connection_limit=1500 if public else 100,backlog=1500,asyncore_use_poll=public, **(dict(trusted_proxy='*',trusted_proxy_headers={'x-forwarded-for','x-forwarded-proto'}) if public else {}))

@@ -1,0 +1,82 @@
+:root{--bg:#08090D;--panel:#15171F;--action:#FF365F;--free:#65E4BD;--pick:#8B5CF6;--sold:#454854;--ink:#F5F7FA;--edge:#ffffff20}
+body{background:var(--bg);color:var(--ink);--a:var(--action)}
+header#pageTop{background:#15171fc9;border-bottom:1px solid var(--edge);backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%)}
+body .primary,body #reserve:not(:disabled),body .active{background:var(--action);color:#fff;border-color:transparent}
+button,summary{touch-action:manipulation}
+button{transition:background .18s,border-color .18s,transform .18s}
+button:not(:disabled):active{transform:scale(.96)}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--free);outline-offset:3px}
+body.viewing #hero{height:clamp(350px,59vh,790px);border-radius:20px;border:1px solid var(--edge)}
+body.viewing #hero:is(:fullscreen,.immersive){position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100dvh;border:0;border-radius:0;z-index:2000;background:var(--bg)}
+body:has(.immersive){overflow:hidden}
+#cinemaTools,#mobileTools,#closeTools{display:none}
+body.viewing #cinemaTools{display:flex;position:absolute;right:14px;top:14px;z-index:18;gap:7px}
+#cinemaTools button{border-radius:50%;width:44px;height:44px;background:#0c0e17cc;border:1px solid #ffffff38;backdrop-filter:blur(16px);padding:10px;color:var(--ink)}
+#cinemaTools button:hover{background:#343544;color:var(--free)}
+#cinemaTools svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#hero:not(.numbered) #returnSeat{display:none}
+#scene .povCompass:not([hidden]){background:#101219bf;backdrop-filter:blur(18px);border:1px solid var(--edge);border-radius:18px;bottom:14px;padding:6px 9px}
+#scene .povCompass button{background:transparent;border:0;min-height:36px}
+#seatRail #bestAngle{border-color:#8b5cf670;color:#d7c8ff}
+#seatRail button[aria-pressed=true]{background:var(--pick);color:white;border-color:transparent}
+#sightline{font:500 13px/1.4 system-ui;color:var(--free);font-variant-numeric:tabular-nums}
+#seatRail #seatContext:empty,#sightline:empty{display:none}
+#priceKey,.seatKey{display:flex;align-items:center;justify-content:center;gap:10px 18px;flex-wrap:wrap;margin:15px auto;color:#ced1dd;font-size:13px}
+.seatKey span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--free)}
+.seatKey span:nth-child(2):before{background:var(--pick)}
+.seatKey span:nth-child(3):before{background:var(--sold)}
+.seatKey span:nth-child(4):before{background:#ffba52}
+.seatKey span:last-child:before{display:none}
+[data-tier="VIP"]{--tier:#ffc66a}
+[data-tier="Premium"]{--tier:#f49dc3}
+[data-tier="Gold"]{--tier:#93aaff}
+[data-tier="Standard"]{--tier:var(--free)}
+#priceKey span{color:var(--tier);padding:5px 10px;border-radius:7px;background:var(--panel);border-bottom:2px solid}
+#map button.chair:not(:disabled){background:#131d21;border:1px solid #65e4bd70;color:var(--free);box-shadow:inset 0 3px var(--tier)}
+#map button.chair:not(:disabled)[aria-pressed=true]{background:var(--pick);color:white;border-color:#cbbaff;box-shadow:none}
+#map button.chair:disabled[data-status=Booked]{background:var(--sold);color:#edeef4;border-color:transparent}
+#map button.chair:not(:disabled) small{color:inherit}
+#bar{background:#15171ff0;border:1px solid var(--edge);gap:10px;flex-wrap:wrap}
+#bill{flex:1;min-width:150px}
+#bill summary{cursor:pointer;padding:10px 0}
+#billItems{max-height:26vh;overflow:auto;font-size:14px;color:#c6cbdd}
+#billItems div{display:flex;justify-content:space-between;gap:16px;padding:6px 0;border-top:1px solid var(--edge)}
+#viewWarning,.seatKey span:last-child{font-size:13px;color:#ffcb80}
+#views{grid-template-columns:repeat(2,minmax(0,1fr));line-height:1.6}
+#views button{text-align:left;line-height:1.6}
+@media(max-width:780px){
+ #seatRail #bestAngle{grid-column:1;grid-row:3}
+ #seatRail #editSeats{grid-column:2;grid-row:3}
+ #seatRail .seatReadout{grid-column:1/-1}
+}
+@media(max-width:760px){
+ body.viewing #hero{height:clamp(325px,52svh,570px)}
+ #scene .povCompass input{width:62px}
+ #scene .povCompass:not([hidden]){gap:2px 6px;bottom:6px}
+ #scene .povCompass button{padding:5px 7px}
+ body.viewing #mobileTools,#cameraBar #closeTools{display:block;margin:10px auto}
+ #cameraBar:not([hidden]):not(.shown){display:none}
+ #cameraBar.shown:not([hidden]){position:fixed;inset:auto 0 0;z-index:1000;background:var(--panel);border-radius:24px 24px 0 0;border:1px solid var(--edge);padding:10px 12px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -20px 100px #0009;margin:0;max-height:65dvh;overflow:auto;animation:sheetIn .22s ease-out}
+ #cameraBar.shown button{min-height:44px}
+ #cameraBar #closeTools{flex-basis:100%;color:var(--free)}
+ #bar{display:flex;padding:10px 12px;bottom:4px}
+ #bar #summary{font-size:13px}
+ #bar #reserve{padding:10px 14px}
+ #views button{font-size:12px;padding:6px}
+}
+@keyframes sheetIn{from{transform:translateY(28px);opacity:.2}}
+@media(prefers-reduced-motion:reduce){button,#cameraBar.shown:not([hidden]){animation:none;transition:none}}
+
+#hero.numbered .blockBest{display:none}
+body.viewing #hero #scene{bottom:0}
+body.viewing #hero #controls{bottom:10px;width:max-content;max-width:95%;background:#08090dbc;border-radius:16px;backdrop-filter:blur(16px)}
+#scene .svTools span{backdrop-filter:blur(12px)}
+#bill summary #summary{display:inline;max-width:none}
+#viewTools div button[hidden]{display:none}
+@media(max-width:760px){
+ #seatRail:not([hidden]){gap:8px;padding:10px 0}
+ #seatRail #bestAngle,#seatRail #editSeats{font-size:13px}
+ #sightline{font-size:12px}
+ #scene .povCompass:not([hidden]){max-width:94%;padding:4px}
+ #scene .povCompass label{font-size:11px}
+}

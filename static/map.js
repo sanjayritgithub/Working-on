@@ -367,6 +367,8 @@ function draw() {
     typeof studio.update === "function"
   ) {
     studio.update();
+    updateSeatRail();
+    window.updateCinema?.();
   }
 
   if (e.model >= 3) {
@@ -499,20 +501,9 @@ function draw() {
 
   // Update checkout summary
 
-  el("summary").textContent =
-    picks.length
-      ? picks
-          .map(
-            (id) =>
-              id +
-              " " +
-              money(e.seats[id].price)
-          )
-          .join(" + ") +
-        " · Total " +
-        money(total)
-      : "Pick up to 6 seats";
-
+  el("summary").textContent = picks.length
+    ? picks.length + (picks.length===1?" seat":" seats") + " · " + money(total)
+    : "Pick up to 6 seats";
 
   // Enable or disable reservation
 

@@ -6,7 +6,7 @@
   /><title>SeatVerse · Bengaluru</title
   ><link rel="stylesheet" href="/static/base.css" />
   <link rel="stylesheet" href="/static/style.css" />
-  <link rel="manifest" href="/static/site.webmanifest"><meta name="theme-color" content="#161126">
+  <link rel="stylesheet" href="/static/cinema.css"><link rel="manifest" href="/static/site.webmanifest"><meta name="theme-color" content="#161126">
   <header id="pageTop">
   <select id="locale" aria-label="Language" onchange="localStorage.svLanguage=this.value;location.reload()"><option value="0">English</option><option value="1">ಕನ್ನಡ</option><option value="2">हिन्दी</option></select>
     <b><i>◒</i> SeatVerse</b><button id="city" onclick="cities()"></button
@@ -30,6 +30,10 @@
     <section id="hero">
       <div id="pitch" hidden></div>
       <div id="scene"></div>
+      <div id="cinemaTools" role="group" aria-label="Camera">
+        <button id="returnSeat" title="Return to selected seat" aria-label="Return to selected seat" onclick="returnToSeat()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg></button>
+        <button id="expandScene" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+      </div>
       <article>
         <small id="category"></small>
         <h1 id="title"></h1>
@@ -43,20 +47,31 @@
       </div>
     </section>
     
-<div id="cameraBar" hidden>
+<section id="seatRail" hidden aria-label="Seat preview">
+  <div class="seatReadout" aria-live="polite">
+    <strong id="seatTitle"></strong>
+    <span id="seatContext"></span>
+    <span id="sightline" title="Estimated from horizontal angle, screen width and limited-view flags. Actual views may vary."></span>
+  </div>
+  <div id="seatShortcuts" role="group" aria-label="Preview selected seats"></div>
+  <button id="bestAngle" title="Preview the highest scoring available seat within your budget">Best view</button>
+  <button id="editSeats" type="button" aria-controls="plan">Seat map ↓</button>
+</section>
+<div id="cameraBar" hidden><button id="closeTools" type="button">Done</button>
 <button id="chooseMatrix" onclick="chooseMatrix()">Explore rows</button>
 <button id="backSeat" onclick="studio.back()" disabled>Previous seat</button>
 <button id="pair" onclick="studio.compareViews()" disabled>Compare last two</button>
 <canvas id="mini" width="320" height="160" aria-label="Seat map. Yellow marks your view, green marks your tickets" hidden></canvas>
-<button onclick="openPhoto()">360° photo</button>
+<details id="viewTools"><summary>More tools</summary><div><button onclick="openPhoto()">360° photo</button>
 <input type="number" id="maxCost" min="1" placeholder="Budget ₹" style="width:110px">
-<button onclick="recommend()">Recommend</button><button onclick="learn()">Like view</button>
-  <button onclick="frontView()">All seats</button>
+<button onclick="recommend()">Recommend</button><button onclick="learn()">Like view</button></div></details>
+  <button onclick="frontView()">Wide view</button>
   <button onclick="overview()">Full map</button>
   <button onclick="moveRow(-1)">← Previous</button>
   <button id="rowZoom" onclick="moveRow(0)">Zoom in</button>
   <button onclick="moveRow(1)">Next →</button>
 </div>
+<button id="mobileTools" aria-controls="cameraBar" aria-expanded="false">Camera controls</button>
 <section id="inspector" hidden></section>
     <div id="browse">
       <div class="line">
@@ -105,11 +120,8 @@
             "
           ></select>
         </div>
-        <p>
-          ○ Available &nbsp; ● Selected &nbsp; Struck out = taken &nbsp; ♿
-          Accessible &nbsp; ! Side view
-        </p>
-
+        <div class="seatKey"><span>Available</span><span>Selected</span><span>Booked</span><span>Held</span><span>! Limited view</span></div>
+        <div id="priceKey" aria-label="Prices by section"></div>
         <div id="hint">Scroll across for more seats ↔</div>
         <div id="stage"></div><div id="map"></div>
         
@@ -125,8 +137,7 @@
         >
       </div>
       <div id="bar" class="line">
-        <span id="summary" aria-live="polite"></span
-        ><button id="preview" onclick="previewChoice()">View from seat</button
+        <details id="bill"><summary><span id="summary" aria-live="polite"></span></summary><div id="billItems"></div></details><strong id="viewWarning" hidden></strong><button id="preview" onclick="previewChoice()">View from seat</button
         ><button class="primary" id="reserve" onclick="hold()">
           Hold & review
         </button>
@@ -199,5 +210,5 @@
   <script src="/static/account.js"></script>
   <script src="/static/map.js"></script>
   <script src="/static/floor.js"></script>
-  <script defer src="/static/feed.js"></script><script src="/static/studio.js"></script><script src="/static/app.js"></script><script src="/static/next.js"></script>
+  <script defer src="/static/feed.js"></script><script src="/static/studio.js"></script><script src="/static/app.js"></script><script src="/static/next.js"></script><script src="/static/cinema.js"></script>
 </html>

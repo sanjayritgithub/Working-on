@@ -65,8 +65,8 @@ const COLORS = {
   Gold: "#9974ff",
   Standard: "#51cfff",
 
-  selected: "#43f5a5",
-  booked: "#ed3651",
+  selected: "#8B5CF6",
+  booked: "#454854",
   held: "#ff9f32",
   unavailable: "#484856",
   accessible: "#429fff",
@@ -130,6 +130,7 @@ host.append(tags);
    CAMERA ANIMATION
    ========================================================== */
 
+let houseLight, screenGlow, glide;
 function animate() {
 
   if (!scene || !e) return;
@@ -146,10 +147,24 @@ function animate() {
 
   lastTick = now;
 
-  const speed = reducedMotion.matches
+  let speed = reducedMotion.matches
     ? 1
     : 1 - Math.exp(-dt / 180);
 
+  if(glide && mode==="seat" && !reducedMotion.matches && glide.dest.equals(goal)){
+    const t=clamp((now-glide.start)/glide.duration,0,1);
+    const eased=t*t*(3-2*t);
+    speed=(eased-glide.previous)/Math.max(1e-8,1-glide.previous);
+    glide.previous=eased;
+    if(t>=1){speed=1;glide=null;}
+  }else glide=null;
+
+  // A seated view dims the house lights while preserving the stage highlights.
+  if (houseLight && e.model) {
+    const blend = reducedMotion.matches ? 1 : 1 - Math.exp(-dt/220);
+    houseLight.intensity += ((mode === "seat" ? 1.24 : 1.82)-houseLight.intensity)*blend;
+    screenGlow.intensity += ((mode === "seat" ? 56 : 22)-screenGlow.intensity)*blend;
+  }
   cam.position.lerp(
     goal,
     speed
@@ -1397,6 +1412,8 @@ export function preview(
   cam.zoom = DEFAULT_ZOOM;
 
   goal = point;
+  glide={dest:point.clone(),start:performance.now(),previous:0,
+    duration:clamp(360+cam.position.distanceTo(point)*18,380,900)};
 
   setInterior(true);
 
@@ -2042,6 +2059,24 @@ function createScreen(width) {
   );
 
   scene.add(screen);
+  if(e.model === 1) {
+    // A blurred image of the screen fades across the polished stage.
+    const mirror = document.createElement("canvas");
+    mirror.width=512; mirror.height=192;
+    const g=mirror.getContext("2d");
+    g.save();g.translate(0,192);g.scale(1,-1);g.filter="blur(8px)";
+    g.drawImage(canvas,0,0,512,192);g.restore();
+    const fade=g.createLinearGradient(0,0,0,192);
+    fade.addColorStop(0,"#0009");fade.addColorStop(1,"#0000");
+    g.globalCompositeOperation="destination-in";g.fillStyle=fade;g.fillRect(0,0,512,192);
+    const image=new T.CanvasTexture(mirror);
+    image.colorSpace=T.SRGBColorSpace;
+    const reflection=new T.Mesh(new T.PlaneGeometry(width,3.6),
+      new T.MeshBasicMaterial({map:image,transparent:true,opacity:.52,depthWrite:false}));
+    reflection.rotation.x=-Math.PI/2;
+    reflection.position.set(0,.958,-4.88);
+    scene.add(reflection);
+  }
 }
 
 
@@ -2374,7 +2409,26 @@ function createRoom() {
    CINEMA AND COMEDY SEATING MATRIX
    ========================================================== */
 
+function upholstery() {
+  const fabric=document.createElement("canvas");
+  fabric.width=fabric.height=128;
+  const ctx=fabric.getContext("2d");
+  ctx.fillStyle="#f3f3f3";ctx.fillRect(0,0,128,128);
+  for(let y=0;y<128;y+=2) for(let x=0;x<128;x+=2){
+    ctx.fillStyle=(x+y)%4 ? "#cbcbcb" : "#fff";
+    ctx.fillRect(x,y,1,2);
+  }
+  for(const x of [8,119]){
+    ctx.fillStyle="#969696";ctx.fillRect(x,0,1,128);
+    ctx.fillStyle="#fff";
+    for(let y=0;y<128;y+=5)ctx.fillRect(x+1,y,1,3);
+  }
+  const texture=new T.CanvasTexture(fabric);
+  texture.colorSpace=T.SRGBColorSpace;
+  return texture;
+}
 function createSeating() {
+  const cloth=upholstery();
 
   ids = Object.keys(e.seats)
     .sort(
@@ -2491,7 +2545,7 @@ function createSeating() {
 
     new T.MeshStandardMaterial({
 
-      roughness: 0.82
+      map:cloth, roughness: 0.82
 
     }),
 
@@ -2509,7 +2563,7 @@ function createSeating() {
 
     new T.MeshStandardMaterial({
 
-      roughness: 0.8
+      map:cloth, roughness: 0.8
 
     }),
 
@@ -2517,10 +2571,21 @@ function createSeating() {
 
   );
 
+  // One instanced soft contact shadow per seat, with no shadow-map pass.
+  const tile=document.createElement("canvas");
+  tile.width=tile.height=64;
+  const g=tile.getContext("2d"),shade=g.createRadialGradient(32,32,4,32,32,32);
+  shade.addColorStop(0,"#000d");shade.addColorStop(.65,"#0008");shade.addColorStop(1,"#0000");
+  g.fillStyle=shade;g.fillRect(0,0,64,64);
+  const shadows=new T.InstancedMesh(new T.PlaneGeometry(1.06,1.06),
+    new T.MeshBasicMaterial({map:new T.CanvasTexture(tile),transparent:true,depthWrite:false}),ids.length);
+  scene.add(shadows);
   ids.forEach((id, index) => {
 
     const point = pos(e.seats[id]);
 
+    shadows.setMatrixAt(index,new T.Matrix4().makeRotationX(-Math.PI/2)
+      .setPosition(point.x,point.y+.004,point.z));
     const angle =
 
       e.model === 2
@@ -3761,6 +3826,10 @@ export function build(event) {
   );
 
   scene.add(ambient);
+  houseLight = ambient;
+  screenGlow = new T.PointLight(0xbabaff,22,32,1.65);
+  screenGlow.position.set(0,4,-4);
+  if(e.model) scene.add(screenGlow);
 
   const light = new T.DirectionalLight(
 
@@ -5028,6 +5097,17 @@ function cinemaRows() {
 /* ==========================================================
    SIDE-BY-SIDE SEAT COMPARISON
    ========================================================== */
+
+export function sightline(id) {
+  if(!e?.seats[id] || !e.model)return null;
+  const eye=eyePos(id),screen=screenInfo();
+  const depth=Math.max(.1,eye.z-screen.z);
+  const distance=eye.distanceTo(v(0,1+screen.height/2,screen.z));
+  const angle=Math.atan2(Math.abs(eye.x),depth)*180/Math.PI;
+  const span=2*Math.atan(screen.width/(2*distance))*180/Math.PI;
+  const score=clamp(Math.round(100-angle*1.15-Math.abs(span-48)*.86-(e.seats[id].limited?35:0)),0,100);
+  return {angle:Math.round(angle),distance:distance.toFixed(1),score};
+}
 
 export function snapshot(id) {
 

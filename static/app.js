@@ -219,20 +219,8 @@ function modal(html) {
    ========================================================== */
 
 function updateMiniMapVisibility() {
-  const dock = el("seatDock");
+  updateSeatRail();
 
-  const mini = el("mini");
-
-  if (dock) {
-    dock.hidden =
-      !viewing ||
-      !e ||
-      ![1, 2].includes(e.model);
-  }
-
-  if (mini && (!viewing || dock)) {
-    mini.hidden = true;
-  }
 }
 
 
@@ -660,8 +648,8 @@ function home() {
     el("snack").checked = false;
   }
 
-  if (el("seatDock")) {
-    el("seatDock").hidden = true;
+  if (el("seatRail")) {
+    el("seatRail").hidden = true;
   }
 
   if (el("mini")) {
@@ -1012,59 +1000,7 @@ function positionSeatMap(id) {
     scrollMap(id);
   }
 
-  const grid = el("seatDockGrid");
 
-  if (!grid || grid.hidden) {
-    return;
-  }
-
-  const button = Array.from(
-    grid.querySelectorAll(
-      "[data-seat]"
-    )
-  ).find(
-    item => item.dataset.seat === id
-  );
-
-  if (!button) {
-    return;
-  }
-
-  const gridRect =
-    grid.getBoundingClientRect();
-
-  const seatRect =
-    button.getBoundingClientRect();
-
-  const outside =
-    seatRect.left < gridRect.left ||
-    seatRect.right > gridRect.right ||
-    seatRect.top < gridRect.top ||
-    seatRect.bottom > gridRect.bottom;
-
-  if (outside) {
-    grid.scrollTo({
-      left:
-        grid.scrollLeft +
-        seatRect.left -
-        gridRect.left -
-        grid.clientWidth / 2 +
-        seatRect.width / 2,
-
-      top:
-        grid.scrollTop +
-        seatRect.top -
-        gridRect.top -
-        grid.clientHeight / 2 +
-        seatRect.height / 2,
-
-      behavior: matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches
-        ? "auto"
-        : "smooth"
-    });
-  }
 }
 
 

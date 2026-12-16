@@ -47,6 +47,15 @@ export function viewer(o){
  </style>`);
  const [full,reset,best,save,recall,sound]=ui.querySelectorAll('button');
  const note=ui.querySelector('span'),tip=ui.querySelector('.svTip');
+ const more=document.querySelector('#viewTools > div');
+ if(more){
+   full.remove();
+   more.append(reset,save,recall,sound);
+   if(document.getElementById('bestAngle')){
+     best.className='blockBest';
+     best.textContent='Best block';
+   }
+ }
  full.title='Fullscreen';
  sound.hidden=!o.sound;
  const key=()=>'sv-favourite-'+o.id();

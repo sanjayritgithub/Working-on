@@ -1324,13 +1324,30 @@ body.viewing #map .chair.aisle {
 #map button.chair:disabled[data-status="Booked"]{background:#641d36;border-color:#ff578b;color:#ffd2dd}
 #map button.chair:disabled[data-status="Held"]{background:#593514;border-color:#ffb537;color:#ffe5ac}
 #map button.chair:disabled[data-status] small{font-size:10px;color:inherit;text-decoration:none}
-#seatDock {position:absolute;right:10px;top:54px;z-index:6;max-width:min(36%,405px);padding:7px;background:#101121ed;color:#fff;border-radius:14px;box-shadow:0 8px 25px #0004}
-#seatDockGrid:not([hidden]) {display:grid;overflow:auto;max-height:min(25vh,164px);gap:3px;margin:5px 0;overscroll-behavior:contain}
-#seatDock button{padding:3px 4px;min-width:0;min-height:28px;font-size:11px;border-radius:6px}
-#seatDock .dockSeat {background:#191a30;color:#70f3bd;border:1px solid #52a991}
-#seatDock .dockSeat[aria-pressed=true]{background:#55efbb;color:#10121f}
-#seatDock .dockSeat[aria-current=true]{outline:2px solid #fff;outline-offset:-2px}
-#seatDock .dockRow{position:sticky;left:0;background:#101121;font-size:12px;padding-top:5px}
-#seatDock .dockSeat[data-status=booked],#strip button[data-status=booked]{background:#641d36;color:#ffb9d1;border-color:#f2688f;opacity:1}
-#seatDock .dockSeat[data-status=held],#strip button[data-status=held]{background:#593514;color:#ffcf82;border-color:#ffba52;opacity:1}
-@media(max-width:850px){#seatDock{max-width:85%;top:49px}}
+
+#seatRail:not([hidden]) {
+  display:flex; align-items:center; gap:16px; padding:16px 4px;
+  border-bottom:1px solid #ffffff20; color:#f6f7fb; text-align:left;
+}
+.seatReadout {display:grid;gap:4px;margin-right:auto}
+#seatTitle {font:600 16px/1.3 system-ui}
+#seatContext {font:400 13px/1.4 system-ui;color:#b6bfd1}
+.limited #seatContext {color:#ffcb80}
+#seatShortcuts {display:flex;gap:6px;flex-wrap:wrap}
+#seatRail button {min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;
+  background:#1a1d2b;color:#e6eaf2;border:1px solid #383c50;font:600 14px system-ui}
+#seatRail #editSeats {white-space:nowrap;background:#65e4bd;color:#082820;border-color:transparent}
+#seatRail button[aria-pressed=true] {color:#71efc6;border-color:currentColor;background:#123631}
+#seatRail button:focus-visible,#viewTools summary:focus-visible {outline:2px solid #fff;outline-offset:3px}
+#viewTools summary {cursor:pointer;padding:9px;font:500 13px system-ui}
+#viewTools[open] {flex-basis:100%;order:5}
+#viewTools div {display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#plan {scroll-margin-top:70px}
+#cameraBar:not([hidden]) {align-items:center}
+@media(max-width:780px){
+  #seatRail:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+  #seatShortcuts {grid-row:2;grid-column:1/-1}
+  #seatShortcuts:empty {display:none}
+  #editSeats {grid-row:1;grid-column:2}
+  #seatRail button {padding:0 9px}
+}
