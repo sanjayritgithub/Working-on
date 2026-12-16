@@ -3,7 +3,7 @@ CITIES=['Bengaluru','Mumbai','Delhi','Hyderabad','Chennai','Pune','Kolkata','Ahm
 # Fictional demo inventory only. Each theatre offers a dedicated screen per title.
 PROGRAMS=[
  ['Jasmine Sandlas','Fred again..','The Weeknd','Sanjith Hegde','Shreya Ghoshal','Diljit Dosanjh','AR Rahman','Arijit Singh'],
- ['Devi Mahathme','Pyaade','Dhurandhar The Revenge','Bell Button','Guruthwakarshane','Beyond Mars'],
+ ['Devi Mahathme','Pyaade','Dhurandhar The Revenge','Bell Button','Guruthwakarshane','Beyond Mars','Midnight Metro','One More Station','White Summit','Redline 66','The Thirteenth Room','Rhythm of Fire'],
  ['Anubhav Singh Bassi','Zakir Khan','Kenny Sebastian','Aakash Gupta','Abhishek Upmanyu','Off Script']]
 HALLS=['Nova Cinemas','Arcadia Multiplex','Crescent Screens','Galaxy Grand','Vista Cinemas','The Lantern','Studio North','Orion Movies']
 SPECS=[(0,[],999),(10,[5,10,5],200),(10,[4,4,4],399),(12,[6,12,6],250),(9,[4,8,4],180),(8,[3,8,3],320)]
@@ -72,6 +72,8 @@ for tier,base in enumerate([2400,1600,800]):
                 stadium[key]=dict(price=base+(400 if section%8==0 else 0))
 for city in CITIES:
     for j,(kind,venue,*matches) in enumerate(SPORTS):
+        extra={'Cricket':'Blazers v Thunder','Football':'North End v Wanderers','Basketball':'Wolves v Hawks','Kabaddi':'Panthers v Bulls'}
+        if kind in extra: matches.append(extra[kind])
         for n,title in enumerate(matches):
             for day in (0,1):
                 date=f'{23+n*2+day} Jan 2027'

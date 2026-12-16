@@ -64,6 +64,16 @@ function openSaved(id) {
   choose(id);
   venues();
 }
+function teaserIndex(title){
+  return ['Midnight Metro','One More Station','White Summit','Redline 66','The Thirteenth Room','Rhythm of Fire','Beyond Mars'].indexOf(title);
+}
+function playTeaser(button){
+  const video=button.nextElementSibling;
+  video.hidden=false;
+  video.play().catch(()=>video.focus());
+  dlg.addEventListener('close',()=>video.pause(),{once:true});
+  button.hidden=true;
+}
 function details() {
   const info =
     [
@@ -79,9 +89,11 @@ function details() {
       "Theatre · Pick a tier facing the stage.",
     ][filter] ||
     e.kind + " · Choose a tier and preview your view before booking.";
-  const trailer =
-    e.model === 1 && e.title !== "Beyond Mars"
-      ? `<a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.title + " 2026 official trailer")}">Find trailer ↗</a>`
+  const clip=teaserIndex(e.title);
+  const trailer = e.model===1 && clip>=0
+    ? `<button class="filmClip" onclick="playTeaser(this)">▶ Watch teaser · 9s</button><video hidden playsinline controls preload="none" aria-label="Silent movie teaser" src="/static/art/teaser${clip}.mp4"></video>`
+    : e.model === 1
+      ? `<a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.title + " official movie trailer")}">Find trailer ↗</a>`
       : "";
   return `<div class="banner art${filter % 5}"><small>${e.kind.toUpperCase()} / ${city}</small><p>${info}</p><button onclick="saveEvent()">${favourites().includes(e.id) ? "♥ Saved" : "♡ Save"}</button> ${trailer}</div>`;
 }

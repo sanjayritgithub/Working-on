@@ -39,7 +39,8 @@ export function viewer(o){
  #scene .svTools .svTip{position:fixed;z-index:12;pointer-events:none;color:#afffe1}
  #scene:fullscreen,#scene.expanded{position:fixed!important;inset:0!important;
  height:100dvh!important;width:100vw!important;z-index:999;background:#090b14}
- #scene canvas{touch-action:none!important}
+ #scene canvas{touch-action:pan-y!important}
+ #hero:is(:fullscreen,.immersive) #scene canvas{touch-action:none!important}
  .svGlow{animation:svPulse .65s ease-out}
  @keyframes svPulse{40%{filter:brightness(1.4);box-shadow:inset 0 0 30px #80ffcc}}
  @media(max-width:640px){#scene .svTools{max-width:56%}
@@ -88,6 +89,7 @@ export function viewer(o){
  }
  host.addEventListener('wheel',ev=>{
   if(!o.active()||ui.contains(ev.target))return;
+  if(!ev.ctrlKey && !host.closest(":fullscreen,.immersive"))return;
   ev.preventDefault();zoom(Math.exp(-ev.deltaY*.0015));
  },{passive:false});
  const gap=()=>{const [a,b]=[...points.values()];return Math.hypot(a.x-b.x,a.y-b.y)};

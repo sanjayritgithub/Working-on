@@ -112,10 +112,18 @@ function updateSeatRail() {
     b.disabled = busy.has(b.textContent);
   }
 }
-document.getElementById("editSeats").onclick = () => {
+document.getElementById("editSeats").onclick = async () => {
+  if(document.fullscreenElement===el("hero"))await document.exitFullscreen();
+  el("hero").classList.remove("immersive");
   const plan = el("plan");
   plan.tabIndex = -1;
   plan.focus({preventScroll:true});
   if (focusId) positionSeatMap(focusId);
   plan.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+};
+document.getElementById('backPreview').onclick=()=>{
+  const hero=el('hero');
+  hero.tabIndex=-1;
+  hero.focus({preventScroll:true});
+  hero.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 };

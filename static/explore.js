@@ -9,6 +9,9 @@ const showcase=(()=>{
  series('shows',['Fred again..','The Weeknd','Sanjith Hegde','Shreya Ghoshal','Diljit Dosanjh','AR Rahman']);
  series('comedy',['Anubhav Singh Bassi','Zakir Khan','Kenny Sebastian','Aakash Gupta','Abhishek Upmanyu','Off Script']);
  series('sports',['Football','Basketball','Cricket','Kabaddi','Badminton','Tennis']);
+ series('premieres',['Midnight Metro','One More Station','White Summit','Redline 66','The Thirteenth Room','Rhythm of Fire']);
+ series('field',['Volleyball','Hockey','Rugby','Swimming','Golf','Boxing']);
+ series('arena',['Wrestling','Esports','Table Tennis','Athletics','Baseball']);
  const tones=['#553990','#ae3c4c','#195a71','#35634c','#734b2f','#7f3568'];
  let index=0,features=[],all=!new URLSearchParams(location.search).has('cat'),trends={};
  const read=()=>{try{return JSON.parse(localStorage.svRecent||'[]').filter(id=>showsById.has(id))}catch{return []}};
@@ -111,7 +114,11 @@ const showcase=(()=>{
      b.querySelector('span').textContent=tag?x.kind:money(x.base)+'+';
      b.querySelector('b').textContent=x.title;
      b.querySelector('small').textContent=x.date.split(' 20')[0]+' · '+(tag?'From '+money(x.base):x.venue.split(' · ')[0]);
-     b.onclick=()=>open(x.id);nodes.set(x,b);row.append(b);
+     if(name==='Movie teasers')b.querySelector('span').textContent='▶  9 sec';
+     b.onclick=()=>{
+       open(x.id);
+       if(name==='Movie teasers')el('content').querySelector('.filmClip')?.click();
+     };nodes.set(x,b);row.append(b);
    }
    el('shelves').append(section);
  }
@@ -158,6 +165,8 @@ const showcase=(()=>{
      shelf(picks.length?'Trending in '+city:'Featured in '+city,picks.length?picks:[...new Set(['Devi Mahathme','Fred again..','Falcons v Royals','Pyaade','Anubhav Singh Bassi','Sanjith Hegde','Bell Button','The Weeknd','United v City','Shreya Ghoshal'].map(byTitle).filter(Boolean).concat(pool))].slice(0,10),true);
      if(picks.length)shelf('Featured events',features.filter(x=>!picks.includes(x)),true);
      if(weights.size)shelf('For you',ranked.filter(x=>weights.has(x.kind)&&!history.some(h=>h.title===x.title)).sort((a,b)=>weights.get(b.kind)-weights.get(a.kind)).slice(0,10),true);
+     shelf('Movie teasers',pool.filter(x=>x.kind==='Movie'&&teaserIndex(x.title)>=0),true);
+     shelf('Match day',pool.filter(x=>x.model>=3&&x.date.startsWith('27 ')),false);
      shelf('Recently viewed',recent,true);
      for(const [name,type] of [['Now showing','Movie'],['Live concerts','Concert'],['Stand-up comedy','Stand-up'],['Sporting events','sports']])shelf(name,type==='sports'?Array.from(new Map(pool.filter(x=>x.model>=3).reverse().map(x=>[x.kind,x])).values()).reverse():pool.filter(x=>x.kind===type),false);
    }else{

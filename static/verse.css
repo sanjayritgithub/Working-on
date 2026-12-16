@@ -137,3 +137,7 @@ body #tabs{overflow-x:auto;scrollbar-width:none;gap:17px;scroll-padding:10px}
 body #tabs button{min-height:44px}
 #browse .slider button{width:44px;height:44px}
 }
+body:not(.viewing) #backPreview{display:none}
+#backPreview{min-height:44px;margin-bottom:12px;background:#191c28;color:#85eed1;border:1px solid #343947}
+#content .banner:has(video){height:auto;overflow:visible}
+#content video{display:block;width:100%;aspect-ratio:16/9;border-radius:12px;margin:10px auto 0;background:black}
