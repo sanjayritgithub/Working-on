@@ -55,7 +55,7 @@ def register(app,transaction):
                 if purpose=='login':return dict(error='Invalid operation'),400
                 if purpose!='access' and bool(user)!=(purpose=='reset'):return dict(ok=True)
                 code=f'{secrets.randbelow(1000000):06}'
-                run('replace into codes values(?,?,?,?,5)',(contact,purpose,digest(code),now+300))
+                run('insert into codes values(?,?,?,?,5) on conflict(contact,purpose) do update set digest=excluded.digest,expiry=excluded.expiry,tries=5',(contact,purpose,digest(code),now+300))
             else:
                 pw=str(d.get('password',''))
                 if (purpose!='access' or action=='login') and not 10<=len(pw)<=128:return dict(error='Use 10–128 characters.'),400

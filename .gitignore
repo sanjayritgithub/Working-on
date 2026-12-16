@@ -56,3 +56,7 @@ backups/
 
 # VS Code local settings
 .vscode/settings.json
+# Private runtime data
+*.db*
+*.sqlite*
+*.env.local

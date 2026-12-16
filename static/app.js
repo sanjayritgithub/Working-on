@@ -287,13 +287,16 @@ async function refresh() {
   }
 
   state = result;
+  bookedSeats = new Set(result.booked || []);
+  heldSeats = new Set(result.held || []);
+  unavailableSeats = new Set(result.unavailable || []);
 
   offset =
     Number(result.now) * 1000 -
     Date.now();
 
   busy = new Set(
-    result.busy || []
+    [...(result.busy || []), ...bookedSeats, ...heldSeats, ...unavailableSeats]
   );
 
   const removedSeats = picks.filter(
@@ -1316,7 +1319,7 @@ async function hold() {
   let reservationConfirmed = false;
 
   try {
-    await api("hold", {
+    const reservation = await api("hold", {
       ...(
         e.model
           ? {
@@ -1367,7 +1370,7 @@ async function hold() {
       overview();
     }
 
-    await wallet();
+    location.assign("/static/checkout.html?show="+showId+"&batch="+encodeURIComponent(reservation.batch));
 
   } catch (error) {
     console.error(
@@ -1728,7 +1731,7 @@ async function wallet() {
 
             <p>
               <a
-                href="/pass/google/${safeToken}"
+                href="/receipt/${safeToken}" style="color:#67efc1">Ticket PDF</a> · <a href="/pass/google/${safeToken}"
                 target="_blank"
                 rel="noreferrer"
                 style="color:#a8dcff"
@@ -2112,3 +2115,7 @@ async function initialiseSeatVerse() {
 }
 
 initialiseSeatVerse();
+window.getSeatStatus = id => bookedSeats.has(id) ? "booked"
+  : heldSeats.has(id) ? "held"
+  : unavailableSeats.has(id) || busy.has(id) ? "unavailable"
+  : picks.includes(id) ? "selected" : "available";

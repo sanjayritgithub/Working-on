@@ -1,3 +1,91 @@
+const studio = (() => {
+  const mini = document.getElementById("mini");
+  const ctx = mini.getContext("2d");
+  let show, previous, last;
+  function update() {
+    if (!e || !viewing || !e.model) {
+      mini.hidden = true;
+      return;
+    }
+    if (show !== e.id) {
+      show = e.id;
+      previous = last = null;
+    }
+    if (focusId && focusId !== last) {
+      previous = last;
+      last = focusId;
+    }
+    mini.hidden = false;
+    el("backSeat").disabled = !previous || busy.has(previous);
+    el("pair").disabled = picks.length < 2;
+    const dx = 300 / (e.cols + 2 * (e.blocks.length - 1));
+    const dy = 128 / e.rows;
+    ctx.clearRect(0,0,320,160);
+    ctx.fillStyle = "#b7b0ff";
+    ctx.fillRect(68,4,184,3);
+    for (const [id,s] of Object.entries(e.seats)) {
+      ctx.fillStyle = id === focusId ? "#ffcf55" : busy.has(id) ?
+        "#434152" : picks.includes(id) ? "#47e9a2" : "#868aa7";
+      ctx.fillRect(10+(s.c+2*s.block)*dx,19+s.r*dy,dx*.78,dy*.72);
+    }
+  }
+  function compareViews() {
+    if (picks.length < 2 || !world || !e.model) return;
+    const pair = picks.slice(-2);
+    modal('<h2>Last two selected seats</h2><div id="views"></div><p>Simulated views · distances estimated to screen or stage centre</p>');
+    for (const id of pair) {
+      const {src,distance,angle} = world.snapshot(id);
+      const card = document.createElement("button");
+      const img = new Image();
+      img.alt = "View from " + id;
+      img.src = src;
+      const s = e.seats[id];
+      card.append(img, id+" · "+money(s.price)+" · "+s.tier+" · ~"+distance+
+        " m · "+angle+"° off centre"+(s.limited?" · Limited view":""));
+      card.onclick = () => { dlg.close(); inspectSeat(id); };
+      el("views").append(card);
+    }
+  }
+  function together() {
+    if (!e.model) return;
+    const n = Number(el("party").value);
+    const cap = Number(el("groupBudget").value) || Infinity;
+    const group = adjacent(e,busy,n,cap);
+    if (!group) return notify("No matching group. Try a higher budget or fewer seats.");
+    if (picks.length && !confirm("Replace your selection with "+group.join(", ")+"?")) return;
+    picks = group;
+    el("row").value = e.seats[group[0]].r;
+    draw();
+    scrollMap(group[0]);
+    hint(group[0]);
+  }
+  return {update,compareViews,together,back:()=>previous && inspectSeat(previous)};
+})();
+function adjacent(event,taken,n,cap) {
+  if (!Number.isInteger(n) || n<1 || n>6) return null;
+  const rows = new Map();
+  for (const [id,s] of Object.entries(event.seats)) {
+    if (!rows.has(s.r)) rows.set(s.r,[]);
+    rows.get(s.r).push({id,...s});
+  }
+  let result=null, bestScore=Infinity;
+  for (const seats of rows.values()) {
+    seats.sort((a,b)=>a.c-b.c);
+    for (let i=0;i+n<=seats.length;i++) {
+      const group=seats.slice(i,i+n), a=group[0];
+      if (group.some((s,j)=>taken.has(s.id)||s.access||s.limited||
+        s.block!==a.block||s.c!==a.c+j)) continue;
+      const cost=group.reduce((sum,s)=>sum+s.price,0);
+      if (cost>cap) continue;
+      const score=Math.abs(a.c+n/2-event.cols/2)+Math.abs(a.r-(event.rows-1)*.6);
+      if (score<bestScore) {
+        bestScore=score;
+        result=group.map(s=>s.id);
+      }
+    }
+  }
+  return result;
+}
 /* ==========================================================
    SEATVERSE INTERACTIVE 3D SEATING MAP
    ========================================================== */
@@ -38,6 +126,8 @@
   `;
 
   scene.append(dock);
+  if (matchMedia("(max-width: 850px)").matches) {gridHidden()}
+  function gridHidden(){dock.children[1].hidden=true; dock.children[2].hidden=true;dock.children[0].setAttribute("aria-expanded","false")}
 
   const [toggle, grid, info] = dock.children;
 
@@ -98,7 +188,7 @@
       money(seat.price),
 
       busy.has(id)
-        ? "Taken"
+        ? window.getSeatStatus(id)
         : picks.includes(id)
           ? "Selected"
           : "Available",
@@ -324,6 +414,7 @@
         focusId === id;
 
       button.disabled = unavailable;
+      button.dataset.status = window.getSeatStatus(id);
 
       button.setAttribute(
         "aria-pressed",

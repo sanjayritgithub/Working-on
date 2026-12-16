@@ -444,6 +444,14 @@ function draw() {
     // Disable booked seats
 
     button.disabled = booked;
+    const label = {booked:"Booked",held:"Held",unavailable:"Unavailable"}[window.getSeatStatus(id)];
+    const price = button.querySelector("small");
+    if (price) price.textContent = label || money(e.seats[id].price);
+    if (label) button.dataset.status = label;
+    else delete button.dataset.status;
+    button.title = [id, label || money(e.seats[id].price),
+      e.seats[id].access ? "Accessible" : "", e.seats[id].limited ? "Side view" : ""].filter(Boolean).join(" · ");
+    button.setAttribute("aria-label",button.title);
 
 
     // Update selection status

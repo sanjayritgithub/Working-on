@@ -1,0 +1,22 @@
+[Unit]
+Description=SeatVerse private pilot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=seatverse
+WorkingDirectory=/opt/seatverse
+Environment=SEAT_DB=/var/lib/seatverse/pilot.db
+Environment=PYTHONDONTWRITEBYTECODE=1
+StateDirectory=seatverse
+UMask=0077
+ExecStart=/opt/seatverse/.venv/bin/python app.py
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

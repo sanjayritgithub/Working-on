@@ -35,7 +35,7 @@ let roof = [],
 let flat = !!ren.fallback,
   day = false,
   az = 0,
-  held = new Set(),
+  paidSeats = new Set(), tempSeats = new Set(), held = new Set(),
   cart = [];
 const show = Number(new URLSearchParams(location.search).get("id"));
 const fixture = await (await fetch("/fixture/" + show)).json();
@@ -319,7 +319,7 @@ function build() {
           if (t !== tier) color.multiplyScalar(0.24);
           else if (i === sector) color.set(0xffe59a);
           const key = seatKey(t, i, j, k);
-          if (held.has(key)) color.set(0x353848);
+          if (held.has(key)) color.set(paidSeats.has(key)?0xe44066:tempSeats.has(key)?0xffae42:0x353848);
           if (cart.includes(key)) color.set(0x58ffbc);
           if (
             !held.has(key) &&
@@ -934,7 +934,9 @@ import("./feed.js");
 async function sync() {
 
   const data = await api("state");
-  const changed = JSON.stringify([...held]) !== JSON.stringify(data.busy);
+  const changed = JSON.stringify([[...held],[...paidSeats],[...tempSeats]]) !== JSON.stringify([data.busy,data.booked,data.held]);
+  paidSeats = new Set(data.booked);
+  tempSeats = new Set(data.held);
   held = new Set(data.busy);
   cart = cart.filter((k) => !held.has(k));
   if (changed) {
@@ -947,12 +949,12 @@ $("hold").onclick = async () => {
   $("hold").disabled = true;
   try {
     sessionStorage.partySize=$("friends").value==="1"?2:$("friends").value;
-    await api("hold", {
+    const reservation=await api("hold", {
       seats: cart,
       parking: $("parking").checked,
       snack: $("snack").checked, drinks:+$("juice").value,
     });
-    location.href = "/?wallet=1";
+    location.assign("/static/checkout.html?show="+show+"&batch="+encodeURIComponent(reservation.batch));
   } catch (err) {
     $("msg").textContent = err.message;
     await sync();
@@ -1053,6 +1055,8 @@ function summary(){
  for(const [i,b] of [...$('seats').children].entries()){
   const code=seatKey(tier,sector,r,i);
   b.textContent=code.split('-')[1]+(restricted(tier,r,i)?' ⚠':'')+' ₹'+cost(code);
+  if(held.has(code))b.textContent=code.split('-')[1]+' · '+(paidSeats.has(code)?'Booked':tempSeats.has(code)?'Held':'Unavailable');
+  b.style.color=paidSeats.has(code)?'#ff7792':tempSeats.has(code)?'#ffbb62':'';
   b.setAttribute('aria-pressed',cart.includes(code));
  }
  for(const [i,tag] of seatTags.entries()){
@@ -1221,7 +1225,7 @@ async function loadVenue(destination) {
 
         const {GLTFLoader} = await import(
 
-            "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js"
+            "./loaders/GLTFLoader.js"
         );
 
 

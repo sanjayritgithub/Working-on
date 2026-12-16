@@ -1,3 +1,4 @@
+import test_booking as _test_setup
 import tempfile,os,unittest
 from unittest.mock import patch
 import app

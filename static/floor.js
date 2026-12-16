@@ -74,6 +74,10 @@ function syncPicker() {
   for (const b of el("strip").children) {
     const id = b.dataset.seat;
     b.disabled = busy.has(id);
+    b.dataset.status = window.getSeatStatus(id);
+    const message = {held:'Held',booked:'Booked',unavailable:'Unavailable'}[b.dataset.status] || money(e.seats[id].price);
+    b.title = id+" · "+message;
+    b.replaceChildren(id,document.createElement('br'),message);
     b.classList.toggle("selected", picks.includes(id));
     b.classList.toggle("focused", id === focusId);
   }
