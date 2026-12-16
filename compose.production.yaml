@@ -1,0 +1,59 @@
+name: seatverse
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: seatverse
+      POSTGRES_USER: seatverse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a random hex password}
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD","pg_isready","-U","seatverse"]
+      interval: 5s
+      retries: 12
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set a random hex password}
+    command: ["sh","-c","exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes"]
+    volumes: ["cache:/data"]
+    healthcheck:
+      test: ["CMD-SHELL","REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep PONG"]
+      interval: 5s
+      retries: 12
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SV_ENV: production
+      SV_BIND: 0.0.0.0
+      SEAT_DB: /data/seatverse.db
+      PUBLIC_ORIGIN: https://${DOMAIN:?Set DOMAIN}
+      DATABASE_URL: postgresql://seatverse:${POSTGRES_PASSWORD}@db:5432/seatverse
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    volumes: ["signing:/data"]
+    healthcheck:
+      test: ["CMD","python","-c","import os,urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8095/health',headers={'Host':os.environ['DOMAIN']}),timeout=5)"]
+      interval: 10s
+      retries: 6
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN}
+    restart: unless-stopped
+    depends_on:
+      web: {condition: service_healthy}
+    ports: ["80:80","443:443"]
+    volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro","tls:/data","conf:/config"]
+volumes:
+  database:
+  cache:
+  signing:
+  tls:
+  conf:

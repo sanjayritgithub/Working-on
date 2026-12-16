@@ -47,4 +47,4 @@ if __name__=='__main__':
     from waitress import serve
     print('http://127.0.0.1:8096  User organizer  Password',key,flush=True)
     print('Read only user analyst password',reader,flush=True)
-    serve(console,host='127.0.0.1',port=8096)
+    serve(console,host=os.getenv('CONSOLE_BIND','127.0.0.1'),port=8096)

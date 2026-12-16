@@ -16,6 +16,8 @@ def install_catalog(tx,events,layouts,by_id):
         slot=dt.strftime('%I:%M %p').lstrip('0')
         x=dict(kind='Movie',city=row['city'],title=row['title'],venue=row['venue'],model=1,
           date=date,slot=slot,when=date+' · '+slot,rows=rows,blocks=blocks,cols=sum(blocks),base=row['base'],layout=len(layouts),seats=seats)
+        from datetime import timezone,timedelta
+        x['start_ts']=dt.replace(tzinfo=timezone(timedelta(hours=5,minutes=30))).timestamp()
         uid=stable_id(x)
         if uid in by_id:raise RuntimeError('Duplicate show identity')
         x['id']=uid

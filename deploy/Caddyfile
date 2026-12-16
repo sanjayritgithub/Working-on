@@ -1,0 +1,7 @@
+{$DOMAIN} {
+    encode zstd gzip
+    header Strict-Transport-Security "max-age=15552000"
+    header Referrer-Policy "same-origin"
+    reverse_proxy /ws web:8097
+    reverse_proxy web:8095
+}

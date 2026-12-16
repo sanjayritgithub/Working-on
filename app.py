@@ -7,7 +7,11 @@ from flask import Flask, request, session, abort, Response
 import qrcode
 from qrcode.image.svg import SvgPathImage
 
+from runtime import validate
+public=validate()
 app=Flask(__name__)
+if public:
+    app.config.update(SESSION_COOKIE_SECURE=True,TRUSTED_HOSTS=[os.environ['PUBLIC_ORIGIN'][8:]])
 root=Path(__file__).resolve().parent
 db=os.getenv('SEAT_DB',str(root/'seatverse-final.db'))
 key=Path(db+'.key')
@@ -36,12 +40,19 @@ with store.connect(db,True) as con:
     """)
     if store.URL:con.execute("alter table tickets add column if not exists seq bigserial")
 from programming import install_catalog
+samples=set(by_id)
 install_catalog(transaction,events,layouts,by_id)
+from commerce import live
+if live():
+    events[:]=[e for e in events if e['id'] not in samples]
+    for uid in samples:by_id.pop(uid)
 from commerce import register_commerce, gateway
 register_commerce(app,transaction,by_id)
 @app.before_request
 def identify():
-    if request.path=='/payment-hook':return
+    if gateway() and request.path=='/static/payment.html':abort(404)
+    if request.path in ('/payment-hook','/health'):return
+    if public and request.method=='POST' and request.headers.get('Origin') not in (None,os.environ['PUBLIC_ORIGIN']):abort(403)
     if request.method=='POST':
         if not request.is_json or not isinstance(request.json,dict):abort(400 if request.is_json else 415)
         if gateway() and request.path=='/contributions':abort(403)
@@ -65,6 +76,9 @@ def service_worker():return app.send_static_file('sw.js')
 def health():
     with transaction() as c:
         c.execute('select 1').fetchone()
+    if os.getenv('REDIS_URL'):
+        try:store.cache().ping()
+        except Exception:return dict(status='redis unavailable'),503
     return dict(status='ok',application='SeatVerse',database='PostgreSQL' if store.URL else 'SQLite',payment_gateway=gateway())
 
 @app.get('/')
@@ -76,7 +90,7 @@ def fixture(uid):
     return {k:v for k,v in by_id[uid].items() if k!="seats"}
 
 @app.get('/events')
-def catalog(): return dict(events=[{k:v for k,v in x.items() if k!="seats"} for x in events], layouts=layouts)
+def catalog(): return dict(live=live(),gateway=gateway(),events=[{k:v for k,v in x.items() if k!="seats"} for x in events], layouts=layouts)
 
 @app.get('/qr/<token>')
 def qr(token):
@@ -133,13 +147,19 @@ def api(action):
                 if extra:
                     ticket['price']+=extra['amount']
                     ticket['seat']+=' + '+extra['description']
-            return dict(gateway=gateway(),now=time.time(),busy=[] if standing else sorted(active),mine=mine,
+            return dict(gateway=gateway(),live=live(),now=time.time(),busy=[] if standing else sorted(active),mine=mine,
                         booked=[] if standing else sorted(k for k,v in statuses.items() if v in ('paid','used')),
                         held=[] if standing else sorted(k for k,v in statuses.items() if v=='held'),
                         unavailable=[] if standing else sorted(k for k,v in statuses.items() if v=='refunding'),
                         remaining={z:len(available(z)) for z in layout} if standing else {})
         if action=='hold':
+            if live():
+                if not session.get('contact'):return dict(error='Sign in before booking'),403
+                if by_id[i]['start_ts']<=time.time()+300:return dict(error='Sales closed'),409
             if run('select 1 from closed where show=?',(i,)).fetchone():return dict(error='Sales paused'),409
+            selected=d.get('seats')
+            if not standing and isinstance(selected,list) and any(isinstance(k,str) and k in active for k in selected):
+                return dict(error='Seat taken. Select again.'),409
             if entry():return dict(error='Please wait in the booking queue.'),409
             parking=d.get('parking') is True
             snack=d.get('snack') is True
@@ -212,4 +232,4 @@ if __name__=='__main__':
     from commerce import worker
     worker(transaction)
     print('SeatVerse http://127.0.0.1:8095',flush=True)
-    serve(app,host=os.getenv('SV_BIND','127.0.0.1'),port=8095,threads=8)
+    serve(app,host=os.getenv('SV_BIND','127.0.0.1'),port=8095,threads=16,connection_limit=1500,backlog=1500,asyncore_use_poll=True, **(dict(trusted_proxy='*',trusted_proxy_headers={'x-forwarded-for','x-forwarded-proto'}) if public else {}))

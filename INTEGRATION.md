@@ -1,3 +1,5 @@
+> Current setup and deployment instructions are in [RELEASE.md](RELEASE.md). Earlier sandbox notes below describe the previous build.
+
 # SeatVerse integration for the uploaded 4617125 snapshot
 Use a fresh directory or Git worktree. Run Python 3.12 with a new virtual environment, install requirements.txt and run python -m unittest -q. Then run python app.py. Open http://127.0.0.1:8095. Start python organizer.py separately. The demo database and signing key are created locally. Do not copy or publish your previous private files.
 

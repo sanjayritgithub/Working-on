@@ -19,8 +19,8 @@ async function sync(){
  gateway=s.gateway;
  const active=rows.length&&rows.every(t=>t.state==='held');
  deadline=active?performance.now()+1000*(Math.min(...rows.map(t=>t.until))-s.now):0;
- ui('mode').textContent=gateway?'RAZORPAY TEST':'SIMULATION · NO REAL CHARGE';
- ui('pay').textContent=gateway?'Pay with Razorpay · Test':'Simulate payment';
+ ui('mode').textContent=s.live?'RAZORPAY · LIVE':gateway?'RAZORPAY TEST':'SIMULATION · NO REAL CHARGE';
+ ui('pay').textContent=s.live?'Pay with Razorpay':gateway?'Pay with Razorpay · Test':'Simulate payment';
  ui('pay').hidden=ui('release').hidden=!active;
  document.body.dataset.result=rows.some(t=>t.state==='paid')?'paid':active?'active':'ended';
  ui('status').textContent=rows.length?[...new Set(rows.map(t=>t.state.toUpperCase()))].join(' / '):'Hold expired or released';

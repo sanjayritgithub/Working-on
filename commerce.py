@@ -1,12 +1,13 @@
-"""Sandbox only. Issue tickets from authenticated captures, never from browser callbacks."""
+"""Razorpay test and opt-in live checkout. Issue tickets from authenticated captures, never from browser callbacks."""
 import os,time,hmac,hashlib,json,secrets,threading,re,base64
 from urllib.request import Request,urlopen
 from flask import request,session,abort
 
-def gateway():return os.getenv('PAYMENTS','demo')=='razorpay_test'
+def live():return os.getenv('PAYMENTS')=='razorpay_live'
+def gateway():return live() or os.getenv('PAYMENTS')=='razorpay_test'
 def call(path,data=None,ref=None):
     key=os.environ['RZP_ID']
-    if not key.startswith('rzp_test_'):raise ValueError('Test keys only')
+    if not key.startswith('rzp_live_' if live() else 'rzp_test_'):raise ValueError('Incorrect key mode')
     auth=base64.b64encode((key+':'+os.environ['RZP_SECRET']).encode()).decode()
     headers={'Authorization':'Basic '+auth,'Content-Type':'application/json'}
     if ref:headers['X-Refund-Idempotency']=ref
@@ -66,8 +67,8 @@ def worker(tx):
     threading.Thread(target=loop,daemon=True).start()
 
 def register_commerce(app,tx,events):
-    if os.getenv('PAYMENTS','demo') not in ('demo','razorpay_test'):raise RuntimeError('Invalid payment mode')
-    if gateway() and (not os.getenv('RZP_ID','').startswith('rzp_test_') or not os.getenv('RZP_SECRET') or not os.getenv('RZP_WEBHOOK')):raise RuntimeError('Configure Razorpay sandbox credentials')
+    if os.getenv('PAYMENTS','demo') not in ('demo','razorpay_test','razorpay_live'):raise RuntimeError('Invalid payment mode')
+    if gateway() and (not os.getenv('RZP_ID','').startswith('rzp_live_' if live() else 'rzp_test_') or not os.getenv('RZP_SECRET') or not os.getenv('RZP_WEBHOOK')):raise RuntimeError('Configure matching Razorpay credentials')
     with tx() as c:
         c.executescript("""
         create table if not exists orders(batch text primary key,oid text unique,amount integer,pid text unique,created real,checked real);
@@ -84,6 +85,7 @@ def register_commerce(app,tx,events):
     def checkout():
         if not gateway():abort(403)
         batch=request.json.get('batch')
+        if not isinstance(batch,str):abort(400)
         with tx() as c:
             tickets=c.execute("select price+coalesce(amount,0) as cost,state,until from tickets left join extras using(token) where batch=? and owner=?",(batch,session['uid'])).fetchall()
             if not tickets or any(t['state']!='held' or t['until']<time.time()+10 for t in tickets):abort(409)
@@ -95,7 +97,7 @@ def register_commerce(app,tx,events):
                 oid=o['id']
                 c.execute('insert into orders values(?,?,?,null,?,0)',(batch,oid,amount,time.time()))
             else:oid=o['oid']
-            return dict(key=os.environ['RZP_ID'],order_id=oid,amount=amount,currency='INR',name='SeatVerse Test')
+            return dict(key=os.environ['RZP_ID'],order_id=oid,amount=amount,currency='INR',name='SeatVerse' if live() else 'SeatVerse Test')
     @app.post('/payment-hook')
     def hook():
         if not gateway():abort(403)

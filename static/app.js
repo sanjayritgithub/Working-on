@@ -1628,7 +1628,7 @@ async function wallet() {
         <p>
           ${
             bookingState.gateway
-              ? "Razorpay test"
+              ? (bookingState.live ? "Razorpay · Live" : "Razorpay test")
               : "Simulation"
           }
         </p>
@@ -1647,7 +1647,7 @@ async function wallet() {
           ? [
               [
                 "pay",
-                "Pay · Razorpay test"
+                bookingState.live ? "Pay · Razorpay" : "Pay · Razorpay test"
               ],
               [
                 "release",

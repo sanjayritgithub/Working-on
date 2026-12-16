@@ -14,7 +14,11 @@ def deliver(contact,code):
         msg['To']=contact
         msg['Subject']='SeatVerse verification'
         msg.set_content(text)
-        with smtplib.SMTP_SSL(os.environ['SMTP_HOST'],465,timeout=8,context=ssl.create_default_context()) as mail:
+        port=int(os.getenv('SMTP_PORT','465'))
+        ctx=ssl.create_default_context()
+        host=os.environ['SMTP_HOST']
+        with (smtplib.SMTP_SSL(host,port,timeout=8,context=ctx) if port==465 else smtplib.SMTP(host,port,timeout=8)) as mail:
+            if port!=465:mail.starttls(context=ctx)
             mail.login(msg['From'],os.environ['SMTP_PASSWORD'])
             mail.send_message(msg)
     else:

@@ -81,5 +81,8 @@ def register(app,transaction):
                 session.permanent=True
                 return dict(ok=True)
         try:deliver(contact,code)
-        except Exception:return dict(error='Delivery failed. Check provider settings.'),503
+        except Exception:
+            with transaction() as c:
+                c.execute('delete from codes where contact=? and purpose=? and digest=?',(contact,purpose,digest(code)))
+            return dict(error='Delivery failed. Check provider settings.'),503
         return dict(ok=True)

@@ -1,5 +1,5 @@
 import os
-os.environ.update(SV_TESTING='1',DATABASE_URL=os.environ.get('SV_EMPTY_TEST_DB',''),REDIS_URL=os.environ.get('SV_TEST_REDIS',''),PAYMENTS='demo',DYNAMIC_PRICING='0',DELIVERY='terminal')
+os.environ.update(SV_ENV='local',SV_TESTING='1',DATABASE_URL=os.environ.get('SV_EMPTY_TEST_DB',''),REDIS_URL=os.environ.get('SV_TEST_REDIS',''),PAYMENTS='demo',DYNAMIC_PRICING='0',DELIVERY='terminal')
 import tempfile,os,unittest
 from concurrent.futures import ThreadPoolExecutor
 tmp=tempfile.TemporaryDirectory()

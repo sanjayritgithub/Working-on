@@ -1,0 +1,60 @@
+name: Verify and release SeatVerse
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: seatverse_test
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 15
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m unittest -q
+      - run: python -m unittest -q
+        env:
+          SV_EMPTY_TEST_DB: postgresql://postgres:test@localhost:5432/seatverse_test
+          SV_TEST_REDIS: redis://localhost:6379/0
+      - run: |
+          for file in static/*.js; do node --input-type=module --check < "$file"; done
+          ulimit -n 4096
+          python load_check.py
+          docker build -t seatverse:check .
+          docker run --rm -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" -e DOMAIN=example.org caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
+  deploy:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency: seatverse-production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy tested revision
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          dir="seatverse/releases/$GITHUB_SHA"
+          git archive HEAD | ssh -o StrictHostKeyChecking=yes "$HOST" "set -e; mkdir -p $dir; cd $dir; tar xf -; ln -sfn ../../.env .env; docker compose -f compose.production.yaml up --build -d --wait --force-recreate web proxy"

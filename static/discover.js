@@ -61,7 +61,7 @@ function cards() {
       )
       .map(
         (x, i) =>
-          `<button style="--t:${["#46295a", "#1c405a", "#603029", "#253853"][i % 4]}" onclick="choose(${x.id});start()"><span class="art art${(i + filter) % 5}"></span><small>${x.kind.toUpperCase()} ↗</small><strong>${x.title}</strong>${x.date} · ${city}<p>${x.model === 1 ? "8 theatres" : x.venue} · From ${money(x.model === 1 ? 180 : x.base)}</p></button>`,
+          `<button style="--t:${["#46295a", "#1c405a", "#603029", "#253853"][i % 4]}" onclick="choose(${x.id});start()"><span class="art art${(i + filter) % 5}"></span><small>${x.kind.toUpperCase()} ↗</small><strong>${x.title}</strong>${x.date} · ${city}<p>${x.venue} · From ${money(x.base)}</p></button>`,
       )
       .join("") || "<p>Try another title or venue.</p>";
 }
@@ -71,11 +71,11 @@ function venues() {
   );
   modal(
     details() +
-      `<h2>${e.title}</h2><p>${city} · ${e.date} · Demo showtimes</p>` +
+      `<h2>${e.title}</h2><p>${city} · ${e.date} · Showtimes</p>` +
       [...new Set(shows.map((x) => x.venue))]
         .map((name) => {
           let slots = shows.filter((s) => s.venue === name);
-          return `<section class="hall"><b>${name}</b> · From ${money(slots[0].base)}<div>${slots.map((s) => `<button onclick="book(${s.id})" class="${e.id === s.id ? "active" : ""}">${s.model >= 3 ? s.date + " · " : ""}${s.slot}</button>`).join("")}</div></section>`;
+          return `<section class="hall"><b>${name}</b> · From ${money(slots[0].base)}<div>${slots.map((s) => `<button onclick="book(${s.id})" class="${e.id === s.id ? "active" : ""}">${s.model >= 3 || s.start_ts ? s.date + " · " : ""}${s.slot}</button>`).join("")}</div></section>`;
         })
         .join(""),
   );
@@ -159,6 +159,13 @@ async function init() {
   const res = await fetch("/events", {cache:"no-store"});
   if (!res.ok) throw Error("Catalogue HTTP " + res.status);
   const data = await res.json();
+  el('modeBanner').textContent = data.live ? 'LIVE · Real payments in INR' :
+    data.gateway ? 'RAZORPAY TEST · No real charges' : 'DEMO · Simulated bookings';
+  el('chargeNotice').textContent = data.live ? 'Real charges apply. Check My tickets after payment.' : 'No real charges or refunds.';
+  if (data.live && !data.events?.length) {
+    el('upcoming').textContent='No shows published yet';
+    return;
+  }
   if (!data.events?.length || !data.layouts)
     throw Error("Empty catalogue");
   events = data.events.map((x) => ({ ...x, seats: data.layouts[x.layout] }));

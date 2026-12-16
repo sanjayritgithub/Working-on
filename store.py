@@ -9,11 +9,20 @@ class Row(dict):
 def rows(cur):
     keys=[col.name for col in cur.description] if cur.description else []
     return lambda vals:Row(zip(keys,vals))
+if URL:
+    from psycopg_pool import ConnectionPool
+    pool=ConnectionPool(URL,min_size=1,max_size=20,timeout=10,
+        kwargs=dict(row_factory=rows,connect_timeout=5))
 class PG:
     def __init__(self):
-        import psycopg
-        self.conn=psycopg.connect(URL,row_factory=rows,connect_timeout=5)
-        self.conn.execute("select pg_advisory_xact_lock(871236)")
+        self.conn=pool.getconn()
+        try:self.conn.execute("select pg_advisory_xact_lock(871236)")
+        except Exception:
+            self.close()
+            raise
+    def close(self):
+        try:self.conn.rollback()
+        finally:pool.putconn(self.conn)
     def execute(self,q,args=()):
         return self.conn.execute(q.replace('?','%s').replace('rowid','seq'),args)
     def executemany(self,q,args):
@@ -34,10 +43,15 @@ def connect(db,init=False):
         yield c
         c.commit()
     finally:c.close()
+from functools import lru_cache
+@lru_cache(maxsize=1)
+def cache():
+    import redis
+    return redis.Redis.from_url(os.environ['REDIS_URL'],socket_timeout=2,socket_connect_timeout=2)
 def lock(show,seats):
     if not os.getenv('REDIS_URL'):return None
     import redis,secrets
-    r=redis.Redis.from_url(os.environ['REDIS_URL'],socket_timeout=2,socket_connect_timeout=2)
+    r=cache()
     keys=[f'sv:{show}:{seat}' for seat in seats]
     tag=secrets.token_hex(16)
     ok=r.eval("""for _,k in ipairs(KEYS) do if redis.call('exists',k)==1 then return 0 end end
