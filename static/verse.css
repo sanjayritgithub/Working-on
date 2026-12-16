@@ -15,9 +15,20 @@ body #tabs{gap:22px;margin:10px 0 19px;display:flex;flex-wrap:nowrap;overflow:au
 body #tabs button{padding:10px 1px;border:none;background:none;color:#a6a9b6;border-radius:0;font-size:15px;border-bottom:2px solid transparent}
 body #tabs button:is(.active,:hover){color:white;border-color:#ff365f}
 #spotlight{position:relative;isolation:isolate;overflow:hidden;background:#101119;border-radius:26px;min-height:clamp(345px,34vw,470px);display:flex;align-items:center;clear:both}
-#spotlight:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#11121a 3%,#11121a 29%,#11121ad9 36%,transparent 70%),linear-gradient(0deg,#09091070,transparent 45%);z-index:-1}
-.wideArt,.poster{background-image:url('/static/posters.png');background-size:400% 400%;background-position:var(--x) var(--y)}
-.wideArt{width:73%;aspect-ratio:1;position:absolute;right:-1%;top:50%;transform:translateY(-50%);z-index:-2}
+#spotlight:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0d0e15 0%,#0d0e15 18%,#0d0e15eb 28%,#0d0e15ab 42%,transparent 68%),linear-gradient(0deg,#07081077,transparent 40%);z-index:-1}
+.wideArt{position:absolute;inset:0 0 0 18%;overflow:hidden;z-index:-2}
+.coverPhoto{display:block;height:100%;width:100%;object-fit:cover;object-position:65% 43%}
+.wideArt .live{object-position:65% 48%}
+.wideArt .cricket{object-position:65% 39%}
+.tileArt{position:absolute;inset:-3%;background-size:300% 200%;background-repeat:no-repeat}
+.wideArt.insetPoster,.wideArt.graphic{left:auto;right:5%;width:min(34%,450px);aspect-ratio:1;top:50%;bottom:auto;transform:translateY(-50%);border-radius:16px}
+#spotlight:has(.insetPoster,.graphic){background:radial-gradient(ellipse at 75% 40%,#42354c,#0d0e15 75%)}
+#spotlight:has(.insetPoster,.graphic):after{display:none}
+#spotlight:has(.insetPoster,.graphic) .featureText{width:61%}
+#spotlight:has(.insetPoster,.graphic) h1{font-size:clamp(36px,4.7vw,68px)}
+.graphic{background:repeating-radial-gradient(ellipse at 90% 115%,transparent 0 14px,#ffffff20 15px 16px),linear-gradient(130deg,var(--tone),#10121c)!important}
+.typeArt{position:absolute;top:14%;left:9%;right:6%;font-size:clamp(17px,1.8vw,30px);text-transform:uppercase;letter-spacing:-.04em;line-height:1.03;white-space:normal!important;overflow-wrap:anywhere}
+.wideArt .typeArt{font-size:clamp(30px,4vw,60px)}
 .featureText{padding:50px 5%;width:min(68%,760px)}
 .featureText small{font-size:12px;text-transform:uppercase;letter-spacing:2.5px;font-weight:700;color:#ff8198}
 .featureText h1{font-size:clamp(47px,5.8vw,90px);letter-spacing:-.063em;line-height:.99;margin:20px 0 15px;text-wrap:balance;overflow-wrap:anywhere}
@@ -80,7 +91,13 @@ body #modeBanner{float:none;margin:6px 0 0;font-size:11px;padding:0;text-align:r
 body #tabs{gap:17px;margin:3px 0 12px}
 body #tabs button{font-size:14px}
 #spotlight{min-height:405px;align-items:flex-end;border-radius:18px}
-.wideArt{width:103%;top:0;transform:none}
+.wideArt{inset:0 0 15% 0}
+.wideArt .coverPhoto{object-position:66% 37%}
+#spotlight:has(.insetPoster,.graphic) .featureText{width:100%}
+#spotlight:has(.insetPoster,.graphic):after{display:block}
+.wideArt.insetPoster,.wideArt.graphic{inset:0 0 auto;width:100%;transform:none;aspect-ratio:1}
+#spotlight:has(.insetPoster,.graphic){min-height:clamp(420px,108vw,520px)}
+#spotlight:has(.insetPoster,.graphic) h1{font-size:35px}
 #spotlight:after{background:linear-gradient(0deg,#11121a 4%,#11121aee 24%,#11121a66 55%,transparent 78%)}
 .featureText{padding:22px;width:100%}
 .featureText h1{font-size:40px;margin:10px 0}
@@ -103,3 +120,20 @@ body.book #plan .line{align-items:center;gap:10px;justify-content:flex-start}
 #billItems b{white-space:nowrap}
 #hero.idle #scene .svTools *{pointer-events:none}
 @media(max-width:480px){body.book #plan .line>*{max-width:100%;font-size:13px}#booking .line h2{font-size:18px}body #tabs{gap:13px}}
+#spotlight img.coverPhoto,.poster img.coverPhoto{margin:0;padding:0;border:0;border-radius:0;max-width:none;max-height:none}
+#browse .expandShelf,#browse .clearResults{width:auto;height:44px;border:none;background:transparent;color:#ff859d;font-size:14px;padding:0 6px;white-space:nowrap;font-weight:600}
+#browse .expanded .shelfHead button[aria-label]{display:none}
+.expanded .rail{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(min(175px,100%),1fr));row-gap:24px}
+.expanded .posterCard{align-self:start}
+.expanded .posterCard b,.expanded .posterCard small{white-space:normal;overflow-wrap:anywhere}
+.shelf select{margin-top:8px;background:#15171f;border:1px solid #373946;border-radius:10px;color:white;padding:10px;min-height:44px}
+#browse :focus-visible,#pageTop :focus-visible,#tabs :focus-visible{outline:2px solid #65e4bd;outline-offset:-2px}
+#browse .clearResults{display:block;margin:0 0 8px}
+@media(max-width:640px){
+.expanded .rail{grid-template-columns:repeat(2,minmax(0,1fr))}
+#browse .shelfHead button[aria-label]{display:none}
+#browse .shelfHead h2{font-size:20px}
+body #tabs{overflow-x:auto;scrollbar-width:none;gap:17px;scroll-padding:10px}
+body #tabs button{min-height:44px}
+#browse .slider button{width:44px;height:44px}
+}

@@ -1,15 +1,49 @@
 const showcase=(()=>{
- const artwork=['Beyond Mars','Devi Mahathme','Pyaade','Dhurandhar The Revenge','Bell Button','Guruthwakarshane','Jasmine Sandlas','Fred again..','The Weeknd','Sanjith Hegde','Shreya Ghoshal','Diljit Dosanjh'];
+ // A named hero is always a dedicated wide image. No poster is stretched into a banner.
+ const covers=new Map([['Beyond Mars','mars'],['Jasmine Sandlas','live'],['Falcons v Royals','cricket']]);
+ const photos=new Map();
+ function series(file,titles){
+   titles.forEach((title,i)=>photos.set(title,{file,i}));
+ }
+ series('films',['Devi Mahathme','Pyaade','Dhurandhar The Revenge','Bell Button','Guruthwakarshane','Curtain Call']);
+ series('shows',['Fred again..','The Weeknd','Sanjith Hegde','Shreya Ghoshal','Diljit Dosanjh','AR Rahman']);
+ series('comedy',['Anubhav Singh Bassi','Zakir Khan','Kenny Sebastian','Aakash Gupta','Abhishek Upmanyu','Off Script']);
+ series('sports',['Football','Basketball','Cricket','Kabaddi','Badminton','Tennis']);
+ const tones=['#553990','#ae3c4c','#195a71','#35634c','#734b2f','#7f3568'];
  let index=0,features=[],all=!new URLSearchParams(location.search).has('cat'),trends={};
  const read=()=>{try{return JSON.parse(localStorage.svRecent||'[]').filter(id=>showsById.has(id))}catch{return []}};
  function remember(id){
    const previous=read().filter(n=>showsById.get(n).title!==showsById.get(id).title);
    localStorage.svRecent=JSON.stringify([id,...previous].slice(0,20));
  }
- function art(x){
-   let n=artwork.indexOf(x.title);
-   if(n<0)n=({'Stand-up':12,Theatre:15,Cricket:13,Movie:2,Concert:7})[x.kind]??14;
-   return '--x:'+n%4*100/3+'%;--y:'+Math.floor(n/4)*100/3+'%';
+ function paint(node,x,wide=false){
+   const file=covers.get(x.title);
+   const tile=photos.get(x.title)||photos.get(x.kind);
+   const seed=[...x.title].reduce((n,c)=>n+c.codePointAt(0),0);
+   node.style.setProperty('--tone',tones[seed%tones.length]);
+   if(file){
+     const img=new Image();
+     img.alt='';
+     img.decoding='async';
+     img.fetchPriority=wide?'high':'auto';
+     if(!wide)img.loading='lazy';
+     img.className='coverPhoto '+file;
+     img.src='/static/art/'+file+'.webp';
+     node.prepend(img);
+   }else if(tile){
+     const picture=document.createElement('div');
+     picture.className='tileArt';
+     picture.style.backgroundImage='url(/static/art/'+tile.file+'.webp)';
+     picture.style.backgroundPosition=(tile.i%3)*50+'% '+Math.floor(tile.i/3)*100+'%';
+     node.prepend(picture);
+     if(wide)node.classList.add('insetPoster');
+   }else{
+     const mark=document.createElement('strong');
+     mark.className='typeArt';
+     mark.textContent=x.kind;
+     node.prepend(mark);
+     node.classList.add('graphic');
+   }
  }
  function open(id){
    const item=showsById.get(id);
@@ -24,7 +58,8 @@ const showcase=(()=>{
    index=(index+step+features.length)%features.length;
    const x=features[index], box=el('spotlight');
    box.hidden=false;
-   box.innerHTML='<div class="wideArt" style="'+art(x)+'"></div><div class="featureText"><small></small><h1></h1><p></p><div><button class="mainAction">Book tickets ↗</button><button class="tryView">Preview in 3D</button></div></div><div class="slider"><button aria-label="Previous feature">‹</button><span></span><button aria-label="Next feature">›</button></div>';
+   box.innerHTML='<div class="wideArt"></div><div class="featureText"><small></small><h1></h1><p></p><div><button class="mainAction">Book tickets ↗</button><button class="tryView">Preview in 3D</button></div></div><div class="slider"><button aria-label="Previous feature">‹</button><span></span><button aria-label="Next feature">›</button></div>';
+   paint(box.querySelector('.wideArt'),x,true);
    box.querySelector('small').textContent=x.kind+'   /   '+x.city;
    box.querySelector('h1').textContent=x.title;
    box.querySelector('p').textContent=x.date+'   ·   '+x.venue+'   ·   From '+money(x.base);
@@ -33,9 +68,9 @@ const showcase=(()=>{
    box.querySelector('.tryView').hidden=x.model>=3;
    box.querySelector('.slider').hidden=features.length<2;
    box.querySelector('.slider span').textContent=String(index+1).padStart(2,'0')+' / '+String(features.length).padStart(2,'0');
-   box.querySelectorAll('.slider button').forEach((b,i)=>b.onclick=()=>slide(i?1:-1));
+   box.querySelectorAll('.slider button').forEach((b,i)=>b.onclick=()=>{slide(i?1:-1);box.querySelectorAll(".slider button")[i].focus({preventScroll:true})});
  }
- function shelf(name,items,tag){
+ function shelf(name,items,tag,expanded=false){
    if(!items.length)return;
    const section=document.createElement('section');
    section.className='shelf';
@@ -43,14 +78,40 @@ const showcase=(()=>{
    section.querySelector('h2').textContent=name;
    const row=section.querySelector('.rail');
    section.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>row.scrollBy({left:(i?1:-1)*row.clientWidth*.8,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}));
+   const head=section.querySelector('.shelfHead');
+   const toggle=document.createElement('button');
+   const sort=document.createElement('select');
+   toggle.className='expandShelf';
+   sort.setAttribute('aria-label','Sort '+name);
+   sort.innerHTML='<option>Default order</option><option>Price: low first</option><option>Title: A–Z</option>';
+   const order=()=>{
+     const list=items.slice();
+     if(sort.selectedIndex===1)list.sort((a,b)=>a.base-b.base);
+     if(sort.selectedIndex===2)list.sort((a,b)=>a.title.localeCompare(b.title));
+     for(const x of list)row.append(nodes.get(x));
+   };
+   const nodes=new Map();
+   sort.onchange=order;
+   const update=()=>{
+     section.classList.toggle('expanded',expanded);
+     toggle.textContent=expanded?'Show less':'View all';
+     toggle.setAttribute('aria-expanded',String(expanded));
+     sort.hidden=!expanded||items.length<2;
+   };
+   toggle.onclick=()=>{expanded=!expanded;update();row.scrollLeft=0};
+   toggle.hidden=items.length<3||expanded;
+   head.append(toggle);
+   head.after(sort);
+   update();
    for(const x of items){
      const b=document.createElement('button');
      b.className='posterCard';
-     b.innerHTML='<div class="poster" style="'+art(x)+'"><span></span></div><b></b><small></small>';
+     b.innerHTML='<div class="poster"><span></span></div><b></b><small></small>';
+     paint(b.querySelector('.poster'),x);
      b.querySelector('span').textContent=tag?x.kind:money(x.base)+'+';
      b.querySelector('b').textContent=x.title;
      b.querySelector('small').textContent=x.date.split(' 20')[0]+' · '+(tag?'From '+money(x.base):x.venue.split(' · ')[0]);
-     b.onclick=()=>open(x.id);row.append(b);
+     b.onclick=()=>open(x.id);nodes.set(x,b);row.append(b);
    }
    el('shelves').append(section);
  }
@@ -75,24 +136,30 @@ const showcase=(()=>{
    const trending=x=>pop.get(x.kind+'|'+x.title);
    const ranked=pool.slice().sort((a,b)=>trending(b)-trending(a));
    const byTitle=t=>items.find(x=>x.title===t);
-   features=[...new Set(['Beyond Mars','Jasmine Sandlas','Devi Mahathme','Fred again..','Falcons v Royals',...items.map(x=>x.title)].map(byTitle).filter(Boolean))].slice(0,5);
+   const featured=[...covers.keys()].map(byTitle).filter(Boolean);
+   features=all&&featured.length?featured:items.slice(0,6);
    if(reset)index=0;
    el('spotlight').hidden=true;
    el('shelves').replaceChildren();
    el('browse').classList.toggle('searching',!!term);
    if(term){
-     shelf('Results in '+city,items,true);
+     shelf(items.length+' results in '+city,items,true,true);
      if(!items.length)el('shelves').textContent='No matches in '+city+'. Try another title or venue.';
+     const clear=document.createElement('button');
+     clear.className='clearResults';
+     clear.textContent='Clear search';
+     clear.onclick=()=>{el('search').value='';render(true);el('search').focus()};
+     el('shelves').prepend(clear);
      return;
    }
    slide();
    if(all){
      const picks=ranked.filter(x=>trending(x)>0);
-     shelf(picks.length?'Trending in '+city:'Featured in '+city,picks.length?picks:[...new Set([...features,...pool])].slice(0,10),true);
+     shelf(picks.length?'Trending in '+city:'Featured in '+city,picks.length?picks:[...new Set(['Devi Mahathme','Fred again..','Falcons v Royals','Pyaade','Anubhav Singh Bassi','Sanjith Hegde','Bell Button','The Weeknd','United v City','Shreya Ghoshal'].map(byTitle).filter(Boolean).concat(pool))].slice(0,10),true);
      if(picks.length)shelf('Featured events',features.filter(x=>!picks.includes(x)),true);
      if(weights.size)shelf('For you',ranked.filter(x=>weights.has(x.kind)&&!history.some(h=>h.title===x.title)).sort((a,b)=>weights.get(b.kind)-weights.get(a.kind)).slice(0,10),true);
      shelf('Recently viewed',recent,true);
-     for(const [name,type] of [['Now showing','Movie'],['Live concerts','Concert'],['Stand-up comedy','Stand-up'],['Sporting events','sports']])shelf(name,pool.filter(x=>type==='sports'?x.model>=3:x.kind===type),false);
+     for(const [name,type] of [['Now showing','Movie'],['Live concerts','Concert'],['Stand-up comedy','Stand-up'],['Sporting events','sports']])shelf(name,type==='sports'?Array.from(new Map(pool.filter(x=>x.model>=3).reverse().map(x=>[x.kind,x])).values()).reverse():pool.filter(x=>x.kind===type),false);
    }else{
      shelf(categories[filter]+' in '+city,items,false);
      shelf('Recently viewed',recent,true);
