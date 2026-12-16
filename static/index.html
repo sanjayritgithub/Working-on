@@ -76,7 +76,7 @@
     <div id="browse">
       <section id="spotlight" hidden aria-label="Featured shows"></section>
       <div class="promise">See your view before you book your seat.</div>
-      <h2 id="upcoming" hidden></h2><div id="shelves"></div>
+      <h2 id="upcoming" hidden></h2><section id="partnerShows"></section><div id="shelves"></div>
     </div>
     <div id="booking" hidden>
       <div class="line">
@@ -86,6 +86,7 @@
       <div id="times"></div>
       <section id="zones" hidden></section>
       <section id="plan">
+        <aside id="peek" hidden><button id="peekJump"><img alt=""><strong></strong></button><button id="peekClose" aria-label="Hide preview">×</button></aside>
         <button id="backPreview" type="button">↑ Back to 3D view</button>
         <div class="line">
           <label
@@ -121,6 +122,7 @@
         
       </section>
       <div id="extras">
+        <label><span>Juice</span> · ₹80 <select id="drinks" onchange="draw()" aria-label="Juice quantity"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
         <label
           ><input type="checkbox" id="parking" onchange="draw()" /> Parking ·
           ₹150</label
@@ -199,10 +201,10 @@
   </dialog>
   <output hidden></output>
   <script src="/static/cities.js"></script>
-  <script src="/static/plus.js"></script>
+  <script src="/static/experience.js"></script><script src="/static/plus.js"></script>
   <script src="/static/explore.js"></script><script src="/static/discover.js"></script>
   <script src="/static/account.js"></script>
   <script src="/static/map.js"></script>
   <script src="/static/floor.js"></script>
   <script defer src="/static/feed.js"></script><script src="/static/studio.js"></script><script src="/static/app.js"></script><script src="/static/next.js"></script><script src="/static/cinema.js"></script>
-</html>
+<script src="/static/languages.js"></script></html>

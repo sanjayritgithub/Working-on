@@ -156,7 +156,7 @@ def api(action):
                 if extra:
                     ticket['price']+=extra['amount']
                     ticket['seat']+=' + '+extra['description']
-            return dict(gateway=gateway(),live=live(),now=time.time(),busy=[] if standing else sorted(active),mine=mine,
+            return dict(wallets=platforms(),gateway=gateway(),live=live(),now=time.time(),busy=[] if standing else sorted(active),mine=mine,
                         booked=[] if standing else sorted(k for k,v in statuses.items() if v in ('paid','used')),
                         held=[] if standing else sorted(k for k,v in statuses.items() if v=='held'),
                         unavailable=[] if standing else sorted(k for k,v in statuses.items() if v=='refunding'),
@@ -231,7 +231,9 @@ from receipts import register_receipts
 register_receipts(app,transaction,by_id)
 from split import register_split
 register_split(app,transaction)
-from passes import register_passes
+from enrichment import register_content
+register_content(app,by_id)
+from passes import register_passes, platforms
 register_passes(app,transaction,by_id)
 
 if __name__=='__main__':

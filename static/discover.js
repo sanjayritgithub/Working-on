@@ -61,6 +61,7 @@ function venues() {
         })
         .join(""),
   );
+  experience.details(e);
 }
 function book(id) {
   return enter(id);
@@ -98,6 +99,7 @@ function admitted(id) {
 function choose(i) {
   e = showsById.get(i);
   el("parking").checked = el("snack").checked = false;
+    el("drinks").value = "0";
   const sport = e.model >= 3;
   el("pitch").hidden = !sport;
   el("scene").hidden = sport;

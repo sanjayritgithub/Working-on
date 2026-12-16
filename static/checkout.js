@@ -47,7 +47,7 @@ async function sync(){
   if(t.state==='paid'){
    const qr=document.createElement('img');
    qr.src='/qr/'+encodeURIComponent(t.token);qr.alt='Entry QR for '+t.seat;
-   line.append(qr);
+   line.append(qr,...experience.walletLinks(s.wallets||[],t.token));
    const a=document.createElement('a');a.href='/receipt/'+encodeURIComponent(t.token);a.textContent='Ticket PDF';line.append(a);
    const share=document.createElement('button');share.textContent='Share PDF';
    share.onclick=()=>{if(confirm('Anyone with this QR may use it. Share only with the intended guest?'))shareTicket(a.href)};
@@ -85,7 +85,7 @@ ui('back').onclick=()=>{if(!locked&&!waiting){stage=0;refresh().catch(error)}};
 ui('pay').onclick=()=>{if(stage===1)act(false)};
 ui('release').onclick=()=>act(true);
 fetch('/events').then(r=>r.json()).then(({events})=>{
- const x=events.find(t=>t.id===show);if(x){ui('title').textContent=x.title;ui('venue').textContent=x.venue+' · '+x.when}
+ const x=events.find(t=>t.id===show);if(x){ui('title').textContent=x.title;ui('venue').textContent=x.venue+' · '+x.when;ui('venue').append(' · ',experience.directions(x))}
 }).catch(error);
 refresh().catch(error);
 setInterval(clock,500);

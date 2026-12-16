@@ -20,6 +20,7 @@ const showcase=(()=>{
    localStorage.svRecent=JSON.stringify([id,...previous].slice(0,20));
  }
  function paint(node,x,wide=false){
+   if(!wide&&x.kind==="Movie")experience.poster(node,x);
    const file=covers.get(x.title);
    const tile=photos.get(x.title)||photos.get(x.kind);
    const seed=[...x.title].reduce((n,c)=>n+c.codePointAt(0),0);
@@ -124,6 +125,7 @@ const showcase=(()=>{
  }
  function render(reset=false){
    if(!events)return;
+   experience.listings();
    const term=el('search').value.toLowerCase().trim();
    const unique=new Map(),pop=new Map();
    for(const x of events){
@@ -165,6 +167,12 @@ const showcase=(()=>{
      shelf(picks.length?'Trending in '+city:'Featured in '+city,picks.length?picks:[...new Set(['Devi Mahathme','Fred again..','Falcons v Royals','Pyaade','Anubhav Singh Bassi','Sanjith Hegde','Bell Button','The Weeknd','United v City','Shreya Ghoshal'].map(byTitle).filter(Boolean).concat(pool))].slice(0,10),true);
      if(picks.length)shelf('Featured events',features.filter(x=>!picks.includes(x)),true);
      if(weights.size)shelf('For you',ranked.filter(x=>weights.has(x.kind)&&!history.some(h=>h.title===x.title)).sort((a,b)=>weights.get(b.kind)-weights.get(a.kind)).slice(0,10),true);
+     const genres=['Drama','Thriller','Action','Comedy','Drama','Sci-fi','Thriller','Drama','Adventure','Action','Horror','Drama'];
+     const genre=x=>genres[['Devi Mahathme','Pyaade','Dhurandhar The Revenge','Bell Button','Guruthwakarshane','Beyond Mars','Midnight Metro','One More Station','White Summit','Redline 66','The Thirteenth Room','Rhythm of Fire'].indexOf(x.title)];
+     const liked=pool.filter(x=>experience.reviewFor(x.title).rating>=4);
+     const tastes=[...liked,...liked,...liked,...fav,...fav,...history].filter(x=>x.kind==='Movie'&&genre(x)&&![1,2].includes(experience.reviewFor(x.title).rating));
+     const score=x=>tastes.filter(t=>genre(t)===genre(x)).length;
+     if(tastes.length)shelf('Movies for you',ranked.filter(x=>x.kind==='Movie'&&!experience.reviewFor(x.title).rating&&score(x)&&!tastes.some(t=>t.title===x.title)).sort((a,b)=>score(b)-score(a)),false);
      shelf('Movie teasers',pool.filter(x=>x.kind==='Movie'&&teaserIndex(x.title)>=0),true);
      shelf('Match day',pool.filter(x=>x.model>=3&&x.date.startsWith('27 ')),false);
      shelf('Recently viewed',recent,true);

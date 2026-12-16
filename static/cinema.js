@@ -78,6 +78,7 @@
     }
     if(e.model===0&&zone&&e.seats[zone])rows.push(line(zone+' × '+qty,e.seats[zone].price*qty));
     if(el('parking').checked)rows.push(line('Parking',150));
+    if(+el('drinks').value)rows.push(line('Juice × '+el('drinks').value,80*el('drinks').value));
     if(el('snack').checked)rows.push(line('Snack box',220));
     el('billItems').replaceChildren(...(rows.length?rows:['Your selection will appear here.']));
     el('viewWarning').hidden=!limits.length;

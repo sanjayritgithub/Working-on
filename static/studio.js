@@ -3,6 +3,7 @@ const studio = (() => {
 
   let show, previous, last;
   function update() {
+    updatePeek();
     if (!e || !viewing || !e.model) {
       mini.hidden = true;
       return;
@@ -127,3 +128,26 @@ document.getElementById('backPreview').onclick=()=>{
   hero.focus({preventScroll:true});
   hero.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 };
+
+let previewKey='',previewFrame=0;
+function updatePeek(){
+  const box=el('peek'),id=picks.at(-1);
+  if(!viewing||!world||!e?.model||!id||!e.seats[id]||busy.has(id)){
+    box.hidden=true;previewKey='';cancelAnimationFrame(previewFrame);return;
+  }
+  const key=e.id+'/'+id;
+  if(previewKey===key)return;
+  previewKey=key;
+  cancelAnimationFrame(previewFrame);
+  previewFrame=requestAnimationFrame(()=>{
+    try{
+      const image=box.querySelector('img');
+      image.src=world.snapshot(id).src;
+      image.alt='3D preview '+id;
+      box.querySelector('strong').textContent=id+' · '+money(e.seats[id].price)+(e.seats[id].limited?' · Limited view':'');
+      box.hidden=false;
+      el('peekClose').onclick=()=>{box.hidden=true};
+      el('peekJump').onclick=()=>{inspectSeat(id);el('backPreview').click()};
+    }catch{box.hidden=true}
+  });
+}

@@ -647,6 +647,7 @@ function home() {
 
   if (el("snack")) {
     el("snack").checked = false;
+    el("drinks").value = "0";
   }
 
   if (el("seatRail")) {
@@ -1271,6 +1272,7 @@ async function hold() {
       parking:
         el("parking")?.checked || false,
 
+      drinks: Number(el("drinks").value),
       snack:
         el("snack")?.checked || false
     });
@@ -1291,6 +1293,7 @@ async function hold() {
 
     if (el("snack")) {
       el("snack").checked = false;
+    el("drinks").value = "0";
     }
 
     zone = null;
@@ -1668,30 +1671,8 @@ async function wallet() {
 
             <p>
               <a
-                href="/receipt/${safeToken}" style="color:#67efc1">Ticket PDF</a> · <a href="/pass/google/${safeToken}"
-                target="_blank"
-                rel="noreferrer"
-                style="color:#a8dcff"
-              >
-                Google Wallet
-              </a>
-
-              ·
-
-              <a
-                href="/pass/apple/${safeToken}"
-                target="_blank"
-                rel="noreferrer"
-                style="color:#a8dcff"
-              >
-                Apple Wallet
-              </a>
+                href="/receipt/${safeToken}" style="color:#67efc1">Ticket PDF</a> ${experience.walletLinks(bookingState.wallets||[],ticket.token).map(a=>a.outerHTML).join(" · ")}
             </p>
-
-            <small>
-              Wallet issuer setup required
-            </small>
-
             <br>
 
             <img

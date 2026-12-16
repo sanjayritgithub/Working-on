@@ -25,7 +25,7 @@ const categories = [
 const kinds = ["Concert", "Movie", ...categories.slice(2)];
 let showsById, queueTimer;
 function addOnTotal() {
-  return (el("parking").checked ? 150 : 0) + (el("snack").checked ? 220 : 0);
+  return 80*Number(el("drinks").value) + (el("parking").checked ? 150 : 0) + (el("snack").checked ? 220 : 0);
 }
 function arena(kind) {
   if (kind === "Cricket")
