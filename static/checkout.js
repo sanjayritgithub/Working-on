@@ -1,5 +1,6 @@
 const ui=id=>document.getElementById(id), params=new URLSearchParams(location.search);
 const show=Number(params.get('show')),batch=params.get('batch'),money=n=>'₹'+n.toLocaleString('en-IN');
+let stage=0;
 let locked=false,gateway=false,deadline=0,waiting=false,pending;
 async function post(path){
  const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({show,batch})});
@@ -10,7 +11,7 @@ async function post(path){
 function clock(){
  const left=Math.max(0,Math.ceil((deadline-performance.now())/1000));
  ui('timer').textContent=deadline?Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'';
- ui('pay').disabled=ui('release').disabled=locked||waiting||!left;
+ ui('proceed').disabled=ui('pay').disabled=ui('release').disabled=locked||waiting||!left;
 }
 function error(err){ui('note').textContent=err.message||'Check your connection.'}
 async function sync(){
@@ -21,14 +22,32 @@ async function sync(){
  deadline=active?performance.now()+1000*(Math.min(...rows.map(t=>t.until))-s.now):0;
  ui('mode').textContent=s.live?'RAZORPAY · LIVE':gateway?'RAZORPAY TEST':'SIMULATION · NO REAL CHARGE';
  ui('pay').textContent=s.live?'Pay with Razorpay':gateway?'Pay with Razorpay · Test':'Simulate payment';
- ui('pay').hidden=ui('release').hidden=!active;
+
  document.body.dataset.result=rows.some(t=>t.state==='paid')?'paid':active?'active':'ended';
+ if(document.body.dataset.result==='paid')stage=2;
+ else if(stage===2)stage=0;
+ ui('confirmed').hidden=stage!==2;
+ ui('proceed').hidden=!active||stage!==0;
+ ui('release').hidden=!active||stage!==0;
+ ui('back').hidden=!active||stage!==1||waiting;
+ ui('methods').hidden=ui('pay').hidden=!active||stage!==1;
+ ui('split').hidden=gateway||!active||stage!==0;
+ ui('methods').textContent=gateway?'Razorpay will show available methods, including eligible UPI, cards and net banking.':'Demo checkout. No funds will be transferred.';
+ document.querySelectorAll('#flow span').forEach((node,i)=>{
+   node.className=i<stage?'done':i===stage?'current':'';
+   if(i===stage)node.setAttribute('aria-current','step');else node.removeAttribute('aria-current');
+ });
  ui('status').textContent=rows.length?[...new Set(rows.map(t=>t.state.toUpperCase()))].join(' / '):'Hold expired or released';
+ if(ui('lines').dataset.snapshot!==JSON.stringify(rows)){
+ ui('lines').dataset.snapshot=JSON.stringify(rows);
  ui('lines').replaceChildren();
  for(const t of rows){
   const line=document.createElement('p'),amount=document.createElement('b');
   amount.textContent=money(t.price);line.append(t.seat,amount);
   if(t.state==='paid'){
+   const qr=document.createElement('img');
+   qr.src='/qr/'+encodeURIComponent(t.token);qr.alt='Entry QR for '+t.seat;
+   line.append(qr);
    const a=document.createElement('a');a.href='/receipt/'+encodeURIComponent(t.token);a.textContent='Ticket PDF';line.append(a);
    const share=document.createElement('button');share.textContent='Share PDF';
    share.onclick=()=>{if(confirm('Anyone with this QR may use it. Share only with the intended guest?'))shareTicket(a.href)};
@@ -36,8 +55,9 @@ async function sync(){
   }
   ui('lines').append(line);
  }
+ }
  ui('total').textContent=rows.length?'Booking total '+money(rows.reduce((n,t)=>n+t.price,0)):'';
- if(!active){waiting=false;ui('note').textContent=rows.some(t=>t.state==='paid')?'Payment confirmed. Open My tickets for QR entry.':'Check My tickets for details.'}
+ if(!active){waiting=false;ui('note').textContent=rows.some(t=>t.state==='paid')?'Keep your QR private. Present one code per guest at entry.':'Check My tickets for details.'}
  clock();
 }
 function refresh(){return pending??=sync().finally(()=>pending=null)}
@@ -60,7 +80,9 @@ async function act(release){
   });
  }catch(err){error(err)}finally{locked=false;await refresh().catch(error);clock()}
 }
-ui('pay').onclick=()=>act(false);
+ui('proceed').onclick=()=>{if(!locked){stage=1;refresh().catch(error)}};
+ui('back').onclick=()=>{if(!locked&&!waiting){stage=0;refresh().catch(error)}};
+ui('pay').onclick=()=>{if(stage===1)act(false)};
 ui('release').onclick=()=>act(true);
 fetch('/events').then(r=>r.json()).then(({events})=>{
  const x=events.find(t=>t.id===show);if(x){ui('title').textContent=x.title;ui('venue').textContent=x.venue+' · '+x.when}

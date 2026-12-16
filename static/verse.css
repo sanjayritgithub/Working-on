@@ -1,0 +1,105 @@
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#08090d;color:#f5f7fa}
+body:not(.book) #hero,.book #tabs,.book #sportsMenu,.book #search,.book #svFooter,[hidden]{display:none!important}
+body main,body header#pageTop{width:min(91%,1340px)}
+header#pageTop{padding:19px 0;gap:12px;background:transparent}
+.wordmark{display:flex;align-items:center;font-weight:850;font-size:26px;letter-spacing:-1.4px;color:white;text-decoration:none;margin-right:auto;order:-2}
+.wordmark svg{width:34px;margin-right:6px;fill:#ff365f}
+#pageTop #search{order:-1;width:clamp(215px,27vw,430px);border-radius:12px;background:#17181e;color:#fff;cursor:text}
+#pageTop button,#pageTop select{padding:10px 12px;background:transparent;border:0;font-size:14px;white-space:nowrap}
+#pageTop #account{background:#f5f7fa;color:#13151f;order:4;font-weight:650}
+#pageTop #city{color:#ff748f}
+#pageTop select{max-width:96px;color:#bbbcc7}
+#pageTop option{color:#15171f}
+body #modeBanner{float:right;margin:18px 0 0;color:#b1b3c1;font-size:12px;background:none;padding:5px;border:none}
+body #tabs{gap:22px;margin:10px 0 19px;display:flex;flex-wrap:nowrap;overflow:auto}
+body #tabs button{padding:10px 1px;border:none;background:none;color:#a6a9b6;border-radius:0;font-size:15px;border-bottom:2px solid transparent}
+body #tabs button:is(.active,:hover){color:white;border-color:#ff365f}
+#spotlight{position:relative;isolation:isolate;overflow:hidden;background:#101119;border-radius:26px;min-height:clamp(345px,34vw,470px);display:flex;align-items:center;clear:both}
+#spotlight:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#11121a 3%,#11121a 29%,#11121ad9 36%,transparent 70%),linear-gradient(0deg,#09091070,transparent 45%);z-index:-1}
+.wideArt,.poster{background-image:url('/static/posters.png');background-size:400% 400%;background-position:var(--x) var(--y)}
+.wideArt{width:73%;aspect-ratio:1;position:absolute;right:-1%;top:50%;transform:translateY(-50%);z-index:-2}
+.featureText{padding:50px 5%;width:min(68%,760px)}
+.featureText small{font-size:12px;text-transform:uppercase;letter-spacing:2.5px;font-weight:700;color:#ff8198}
+.featureText h1{font-size:clamp(47px,5.8vw,90px);letter-spacing:-.063em;line-height:.99;margin:20px 0 15px;text-wrap:balance;overflow-wrap:anywhere}
+.featureText p{color:#d1d2da;font-size:15px;line-height:1.6;margin:0 0 30px}
+.featureText>div,.slider,.shelfHead{display:flex;align-items:center;gap:10px}
+.featureText button{border-radius:12px;padding:15px 21px;font-weight:650}
+.mainAction{background:#ff365f;border-color:transparent}
+.tryView{background:#ffffff10;backdrop-filter:blur(15px)}
+.slider{position:absolute;bottom:25px;right:28px;font-size:13px;font-variant-numeric:tabular-nums}
+.slider button,.shelfHead button{display:grid;place-items:center;background:#10111cb5;width:39px;height:39px;padding:0 0 4px;font-size:25px;line-height:1;border-radius:50%}
+.promise{margin:15px 0 0;color:#adb0bf;font-size:14px}
+.promise:before{content:"◉";margin-right:9px;color:#65e4bd}
+.searching .promise{display:none}
+.shelf{margin:34px 0 42px;min-width:0}
+.shelfHead h2{margin:0 auto 0 0;font-size:clamp(22px,2vw,31px);letter-spacing:-.045em}
+.rail{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 80px)/6);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 0 4px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.rail .posterCard{padding:0;background:none;border:none;border-radius:0;scroll-snap-align:start;display:block;min-width:0;text-align:left}
+.poster{aspect-ratio:1;position:relative;overflow:hidden;border-radius:15px;background-color:#242531;transition:transform .25s}
+.posterCard:hover .poster{transform:translateY(-5px)}
+.poster span{position:absolute;bottom:10px;left:10px;border-radius:7px;padding:6px 9px;background:#08090dbf;color:white;font-weight:650;font-size:12px;backdrop-filter:blur(12px)}
+.posterCard b,.posterCard small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.posterCard b{font-size:17px;letter-spacing:-.4px;margin:13px 0 6px}
+.posterCard small{color:#aaadbb;font-size:13px}
+#shelves{min-height:180px}
+#pageTop button:hover,.shelfHead button:hover,.slider button:hover{background:#282b37}
+body #loading{background:#15171f;overflow:hidden;position:relative}
+#loading:after{content:"";position:absolute;width:30%;height:3px;bottom:0;left:0;background:#ff365f;animation:scan 1.2s infinite linear}
+@keyframes scan{to{transform:translateX(350%)}}
+@keyframes reveal{from{opacity:0;transform:translateY(9px)}}
+@media(prefers-reduced-motion:no-preference){.featureText,.shelf,dialog[open]{animation:reveal .4s ease-out}}
+#locations button[aria-pressed=true]{color:#65e4bd;border-color:#65e4bd}
+body dialog{border:1px solid #ffffff17;border-radius:23px;background:#15171f;max-height:88dvh;color:white}
+dialog::backdrop{background:#030409be;backdrop-filter:blur(9px)}
+dialog .hall{padding:18px 0;border-bottom:1px solid #ffffff17}
+dialog .hall button{margin:8px 4px 0;padding:10px 14px}
+body #billItems{min-width:185px}
+body #bar{position:sticky;bottom:10px;z-index:24;border-radius:18px;background:#171920f5;box-shadow:0 12px 50px #0009}
+#bookingSteps{margin-right:auto;color:#cbceda;letter-spacing:.5px}
+body #map .chair{min-width:57px;margin:2px}
+#hero #cinemaTools,#scene .povCompass,#scene .svTools,#hero #controls{transition:opacity .3s}
+body.viewing #hero.idle:not(:focus-within) :is(#cinemaTools,.povCompass,.svTools,#controls){opacity:0;pointer-events:none}
+body #svFooter{background:#101117;border:0;border-radius:0}
+@media(max-width:1060px){
+.rail{grid-auto-columns:calc((100% - 48px)/4)}
+#pageTop #search{order:8;width:100%;max-width:none}
+header#pageTop{gap:6px}
+.featureText{width:73%}
+}
+@media(max-width:760px){
+body main,body header#pageTop{width:93%}
+header#pageTop{padding:12px 0}
+.wordmark{font-size:21px}.wordmark svg{width:26px}
+#pageTop button,#pageTop select{font-size:12px;padding:9px 7px}
+#pageTop #city{order:-1}
+#pageTop #account{order:0;max-width:124px;overflow:hidden;text-overflow:ellipsis}
+#pageTop #locale{order:1;margin-left:auto}
+#pageTop #search{font-size:16px;padding:12px}
+body #modeBanner{float:none;margin:6px 0 0;font-size:11px;padding:0;text-align:right}
+body #tabs{gap:17px;margin:3px 0 12px}
+body #tabs button{font-size:14px}
+#spotlight{min-height:405px;align-items:flex-end;border-radius:18px}
+.wideArt{width:103%;top:0;transform:none}
+#spotlight:after{background:linear-gradient(0deg,#11121a 4%,#11121aee 24%,#11121a66 55%,transparent 78%)}
+.featureText{padding:22px;width:100%}
+.featureText h1{font-size:40px;margin:10px 0}
+.featureText p{font-size:13px;margin-bottom:17px}
+.featureText button{padding:13px 15px;font-size:14px}
+.slider{top:12px;right:12px;bottom:auto;background:#08090d85;border-radius:25px}
+.slider button,.shelfHead button{width:35px;height:35px}
+.rail{grid-auto-columns:43%;gap:12px;padding-top:13px}
+.posterCard b{font-size:15px}.shelf{margin:25px 0}
+.promise{font-size:12px}
+#bookingSteps{flex-basis:100%;padding:8px 0;text-align:center}
+body #bar{bottom:4px;gap:6px;padding:10px}
+body #bar #bill{min-width:125px}
+body #bar #reserve{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){#loading:after{animation:none}.poster{transition:none}}
+#automaticGroup:not(:disabled){background:#192925;color:#65e4bd;border:1px solid #65e4bd44;white-space:normal}
+body.book #plan .line{align-items:center;gap:10px;justify-content:flex-start}
+#billItems div{font-variant-numeric:tabular-nums}
+#billItems b{white-space:nowrap}
+#hero.idle #scene .svTools *{pointer-events:none}
+@media(max-width:480px){body.book #plan .line>*{max-width:100%;font-size:13px}#booking .line h2{font-size:18px}body #tabs{gap:13px}}

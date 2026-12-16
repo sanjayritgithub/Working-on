@@ -5,14 +5,14 @@ function setCity(value) {
   el("city").textContent = city + " ▾";
   document.title = "SeatVerse · " + city;
   el("search").value = "";
-  category(filter);
+  category(filter,showcase.all());
 }
 function listings() {
   return events
     .filter((x) => x.city === city && x.kind === kinds[filter])
     .filter((x, i, a) => !i || a[i - 1].title !== x.title);
 }
-function category(i) {
+function category(i,mixed=false) {
 
   const available = j => events.some(
     x => x.city === city && x.kind === kinds[j]
@@ -43,28 +43,10 @@ function category(i) {
       )
       .join("");
   el("upcoming").textContent = categories[i] + " in " + city;
-  cards();
+  showcase.select(mixed);
   choose(listings()[0].id);
 }
-function cards() {
-  const q = el("search").value.toLowerCase().trim();
-  el("cards").innerHTML =
-    listings()
-      .filter((x) =>
-        events.some(
-          (y) =>
-            y.city === city &&
-            x.kind === y.kind &&
-            x.title === y.title &&
-            (y.title + " " + y.venue).toLowerCase().includes(q),
-        ),
-      )
-      .map(
-        (x, i) =>
-          `<button style="--t:${["#46295a", "#1c405a", "#603029", "#253853"][i % 4]}" onclick="choose(${x.id});start()"><span class="art art${(i + filter) % 5}"></span><small>${x.kind.toUpperCase()} ↗</small><strong>${x.title}</strong>${x.date} · ${city}<p>${x.venue} · From ${money(x.base)}</p></button>`,
-      )
-      .join("") || "<p>Try another title or venue.</p>";
-}
+function cards(){showcase.render()}
 function venues() {
   const shows = events.filter(
     (x) => x.city === city && x.kind === e.kind && x.title === e.title,
@@ -84,13 +66,17 @@ function book(id) {
   return enter(id);
 }
 function admitted(id) {
+  showcase.remember(id);
   if (showsById.get(id).model >= 3) {
     location.href = "/static/stadium.html?id=" + id;
     return;
   }
   dlg.close();
-  if (!document.body.classList.contains("book") || id !== e.id) choose(id);
+  const building=!document.body.classList.contains("book");
+  if(building || id!==e.id)choose(id);
+  if(building)world?.build(e);
   document.body.classList.add("book");
+  window.scrollTo(0,0);
   el("browse").hidden = true;
   el("booking").hidden = false;
   el("modes").hidden = false;
@@ -150,8 +136,8 @@ function choose(i) {
     .join("");
   el("sector").value = "2";
   el("map").replaceChildren();
-  if (!sport) world?.build(e);
-  if (!sport) overview();
+  if (!sport && document.body.classList.contains("book")) world?.build(e);
+  if (!sport && document.body.classList.contains("book")) overview();
   refresh();
 }
 async function init() {
@@ -163,7 +149,7 @@ async function init() {
     data.gateway ? 'RAZORPAY TEST · No real charges' : 'DEMO · Simulated bookings';
   el('chargeNotice').textContent = data.live ? 'Real charges apply. Check My tickets after payment.' : 'No real charges or refunds.';
   if (data.live && !data.events?.length) {
-    el('upcoming').textContent='No shows published yet';
+    el('shelves').textContent='No shows published yet';
     return;
   }
   if (!data.events?.length || !data.layouts)
@@ -179,6 +165,7 @@ async function init() {
       : events[0].city,
   );
 
+  showcase.fetchRanks();
   identify();
   const openPanel = new Map([
     ["city",cities],["account",account],["saved",wishlist]
@@ -188,7 +175,7 @@ async function init() {
   try {
     world = await import("./world.js");
 
-    if (e.model < 3) {
+    if (e.model < 3 && document.body.classList.contains("book")) {
 
       world.build(e);
 

@@ -163,7 +163,7 @@ function animate() {
   if (houseLight && e.model) {
     const blend = reducedMotion.matches ? 1 : 1 - Math.exp(-dt/220);
     houseLight.intensity += ((mode === "seat" ? 1.24 : 1.82)-houseLight.intensity)*blend;
-    screenGlow.intensity += ((mode === "seat" ? 56 : 22)-screenGlow.intensity)*blend;
+    screenGlow.intensity += ((mode === "seat" ? 74 : 28)-screenGlow.intensity)*blend;
   }
   cam.position.lerp(
     goal,
@@ -2093,6 +2093,9 @@ function recliners() {
     [0.34, 0.59, 0, 0.1, 0.23, 0.67],
 
     [0, 1.04, 0.29, 0.62, 0.23, 0.2],
+    [0, 1.045, 0.19, 0.47, 0.17, 0.085],
+    [0, 0.66, 0.18, 0.56, 0.19, 0.12],
+    [0, 0.30, -0.44, 0.57, 0.17, 0.10],
 
     [0, 0.29, -0.37, 0.62, 0.26, 0.18],
 
@@ -2132,7 +2135,7 @@ function recliners() {
 
       new T.MeshStandardMaterial({
 
-        color: "#4d2038",
+        color: y > 1 ? "#773047" : "#431a2a",
 
         roughness: 0.85
 
@@ -2300,6 +2303,13 @@ function createRoom() {
   );
 
   room.add(shell);
+  // Alternating acoustic wall panels and recessed amber uplights.
+  for (const side of [-1,1]) {
+    for(let z=frontZ+1;z<back-.6;z+=1.35){
+      box(side*(halfWidth-.035),height*.45,z,.06,height*.82,1.31,"#302339",false,room);
+      box(side*(halfWidth-.081),.55,z,.045,.035,1.28,"#faad6c",true,room);
+    }
+  }
 
   for (let z = -5; z < back; z += 4) {
 
@@ -2430,6 +2440,18 @@ function upholstery() {
 function createSeating() {
   const cloth=upholstery();
 
+  const rug=document.createElement('canvas');
+  rug.width=rug.height=128;
+  const brush=rug.getContext('2d');
+  brush.fillStyle='#281f30';brush.fillRect(0,0,128,128);
+  for(let y=0;y<128;y+=4)for(let x=0;x<128;x+=4){
+    brush.fillStyle=(x+y)%8?'#382635':'#241c2c';
+    brush.fillRect(x,y,2,3);
+  }
+  const weave=new T.CanvasTexture(rug);
+  weave.colorSpace=T.SRGBColorSpace;
+  weave.wrapS=weave.wrapT=T.RepeatWrapping;
+  weave.repeat.set(12,1);
   ids = Object.keys(e.seats)
     .sort(
 
@@ -2493,7 +2515,7 @@ function createSeating() {
 
       const z = row * 1.15 + 6;
 
-      box(
+      const riser=box(
 
         0,
 
@@ -2507,9 +2529,14 @@ function createSeating() {
 
         1.14,
 
-        "#262135"
+        "#ffffff"
 
       );
+      riser.material.map=weave;
+      for(let block=1;block<e.blocks.length;block++){
+        const first=Object.values(e.seats).find(s=>s.r===row && s.block===block);
+        if(first)box(pos(first).x-.96,y+.004,z-.51,.79,.021,.06,"#ffbf78",true);
+      }
 
       box(
 
@@ -2525,7 +2552,7 @@ function createSeating() {
 
         0.03,
 
-        "#ab79ff",
+        "#665175",
 
         true
 

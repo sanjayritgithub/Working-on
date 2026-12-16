@@ -44,7 +44,18 @@
     cost.textContent=money(price); row.append(label,cost);
     return row;
   }
+  function suggest(){
+    if(!e||![1,2].includes(e.model))return;
+    const button=el('automaticGroup');
+    const candidate=adjacent(e,busy,Number(el('party').value),el('groupBudget').valueAsNumber||Infinity);
+    button.disabled=!candidate;
+    button.textContent=candidate?'Select recommended · '+candidate.join(', ')+' · '+
+      money(candidate.reduce((sum,id)=>sum+e.seats[id].price,0)):'No matching group';
+  }
+  el('party').addEventListener('change',suggest);
+  el('groupBudget').addEventListener('input',suggest);
   window.updateCinema=()=>{
+    if(document.body.classList.contains('book'))suggest();
     if(!e)return;
     const seated=[1,2].includes(e.model);
     hero.classList.toggle('numbered',seated);
@@ -72,4 +83,22 @@
     el('viewWarning').hidden=!limits.length;
     el('viewWarning').textContent=limits.length?'Limited view · '+limits.join(', '):'';
   };
+})();
+
+// Fade controls only in a stationary, immersive preview.
+(() => {
+  const stage=el('hero');
+  let timeout;
+  function wake(){
+    stage.classList.remove('idle');
+    clearTimeout(timeout);
+    if(!viewing||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    timeout=setTimeout(()=>{
+      if(viewing&&focusId&&!stage.matches(':focus-within')&&!stage.querySelector('button:hover,input:hover'))stage.classList.add('idle');
+    },3600);
+  }
+  for(const name of ['pointermove','pointerdown','touchstart','focusin','focusout'])stage.addEventListener(name,wake,{passive:true});
+  document.addEventListener('keydown',wake);
+  document.addEventListener('fullscreenchange',wake);
+  new MutationObserver(wake).observe(el('seatTitle'),{childList:true});
 })();

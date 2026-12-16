@@ -89,6 +89,15 @@ def fixture(uid):
     if uid not in by_id or by_id[uid]["model"]<3:abort(404)
     return {k:v for k,v in by_id[uid].items() if k!="seats"}
 
+@app.get('/api/trending')
+def trending():
+    # The hold deadline is the creation time plus five minutes.
+    with transaction() as c:
+        rows=c.execute("""select show,count(*) from tickets
+            where state in ('paid','used') and until>?
+            group by show order by count(*) desc limit 150""",(time.time()-7*86400+300,)).fetchall()
+    return {str(r[0]):r[1] for r in rows if r[0] in by_id}
+
 @app.get('/events')
 def catalog(): return dict(live=live(),gateway=gateway(),events=[{k:v for k,v in x.items() if k!="seats"} for x in events], layouts=layouts)
 

@@ -10,11 +10,30 @@ small,a,output{color:#67f1bc}output{font:600 22px monospace}button{cursor:pointe
 @media(prefers-reduced-motion:no-preference){article{animation:appear .35s ease-out}@keyframes appear{from{opacity:0;transform:translateY(10px)}}}
 body[data-result=paid] #status{color:#67f1bc}body[data-result=ended] #status{color:#ff829e}
 @media(prefers-reduced-motion:no-preference){body[data-result=paid] article{animation:confirm .6s}body[data-result=ended] #status{animation:appear .3s}@keyframes confirm{50%{box-shadow:0 0 40px #67f1bc55}}}
+body{background:radial-gradient(ellipse at 15% 0,#281526,transparent 52%),#08090d;padding:5vh 5vw}
+article{background:#15171f;border-color:#ffffff14;box-shadow:0 25px 80px #0006}
+#flow{display:flex;gap:12px;justify-content:space-between;margin:25px 0;font-size:14px;color:#a9acbc}
+#flow span{flex:1;border-top:3px solid #353643;padding-top:10px}
+#flow span.current{border-color:#ff365f;color:white}
+#flow span.done{border-color:#65e4bd;color:#65e4bd}
+#mode{font-size:12px}#timer{font-size:17px}#venue{color:#bfc0cf}
+#lines p{font-size:15px}
+#pay,#proceed{background:#ff365f;font-weight:650}
+#lines img{background:white;border-radius:12px;padding:6px;width:152px;height:152px}
+body[data-result=paid] #lines p{display:grid;grid-template-columns:1fr auto;padding:20px 0;border-top:1px dashed #ffffff40;border-bottom:0}
+body[data-result=paid] #lines img{grid-column:1/-1;justify-self:center}
+body[data-result=paid] #lines a{color:#65e4bd}
+#confirmed{font-size:22px;color:#65e4bd;margin-top:18px}
+#methods{font-size:14px;color:#bfc0cf;margin:14px 0}
+#note:empty{display:none}
+footer{margin-top:24px}
+@media(max-width:480px){footer button{flex:1;font-size:14px}#flow{font-size:12px}#lines button{font-size:13px}}
 </style>
 <main><header><b>SEATVERSE</b><a href="/?wallet=1">My tickets</a></header>
+<nav id="flow" aria-label="Checkout progress"><span>01 Review</span><span>02 Payment</span><span>03 Ticket</span></nav>
 <article><header><small id="mode">CHECKING RESERVATION</small><output id="timer"></output></header>
-<h1 id="title">Review booking</h1><div id="venue"></div><div id="lines"></div>
+<div id="confirmed" hidden>✓ Booking confirmed</div><h1 id="title">Review booking</h1><div id="venue"></div><div id="lines"></div>
 <section><b id="total"></b><strong id="status" role="status"></strong></section>
-<aside id="note" role="alert"></aside><footer><button id="release" disabled>Release seats</button><button id="pay" disabled>Continue</button></footer>
-<details><summary>Need to split this booking?</summary>Open My tickets for available split options. Sandbox shares simulate contributions.</details>
+<aside id="note" role="alert"></aside><div id="methods" hidden></div><footer><button id="back" hidden>Back</button><button id="proceed" hidden>Continue to payment</button><button id="release" disabled>Release seats</button><button id="pay" hidden disabled>Continue</button></footer>
+<details id="split" hidden><summary>Need to split this booking?</summary>Open My tickets for available split options. Sandbox shares simulate contributions.</details>
 </article><a href="/">Return to events</a></main><script src="/static/checkout.js"></script></html>

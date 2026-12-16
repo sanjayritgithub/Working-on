@@ -635,6 +635,7 @@ function home() {
   el("modes").hidden = true;
 
   el("browse").hidden = false;
+  if(e && showsById)cards();
 
   if (el("next")) {
     el("next").hidden = true;

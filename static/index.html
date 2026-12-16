@@ -6,10 +6,10 @@
   /><title>SeatVerse · Bengaluru</title
   ><link rel="stylesheet" href="/static/base.css" />
   <link rel="stylesheet" href="/static/style.css" />
-  <link rel="stylesheet" href="/static/cinema.css"><link rel="manifest" href="/static/site.webmanifest"><meta name="theme-color" content="#161126">
+  <link rel="stylesheet" href="/static/cinema.css"><link rel="stylesheet" href="/static/verse.css"><link rel="manifest" href="/static/site.webmanifest"><meta name="theme-color" content="#161126">
   <header id="pageTop">
   <select id="locale" aria-label="Language" onchange="localStorage.svLanguage=this.value;location.reload()"><option value="0">English</option><option value="1">ಕನ್ನಡ</option><option value="2">हिन्दी</option></select>
-    <b><i>◒</i> SeatVerse</b><button id="city" onclick="cities()"></button
+    <a class="wordmark" href="/" aria-label="SeatVerse home"><svg viewBox="0 0 36 36"><path d="M3 5h12l5 12-6 14zM23 5h10L21 31h-5L26 9z"/></svg>SeatVerse</a><input id="search" aria-label="Search events and venues" type="search" placeholder="Search movies, events and venues" oninput="cards()"><button id="city" onclick="cities()"></button
     ><button id="account" onclick="account()">Sign in</button
     ><button onclick="wishlist()">Saved</button
     ><button onclick="wallet()">My tickets</button>
@@ -22,7 +22,7 @@
     <aside id="modeBanner">SeatVerse · Checking payment mode</aside>
     <nav id="tabs"></nav>
     <nav id="sportsMenu" hidden aria-label="Sports categories"></nav>
-    <div id="modes" hidden>
+    <div id="modes" hidden><small id="bookingSteps">01 &nbsp; Seats &nbsp; / &nbsp; 02 &nbsp; Review &nbsp; / &nbsp; 03 &nbsp; Payment</small>
       <button id="two" onclick="manualMap=true;seatMode(false)">2D map</button
       ><button id="three" onclick="seatMode(true)">3D view</button
       ><button onclick="home()">Exit booking</button>
@@ -74,16 +74,9 @@
 <button id="mobileTools" aria-controls="cameraBar" aria-expanded="false">Camera controls</button>
 <section id="inspector" hidden></section>
     <div id="browse">
-      <div class="line">
-        <h2 id="upcoming"></h2>
-        <input
-          type="search"
-          placeholder="Search events or venues"
-          id="search"
-          oninput="cards()"
-        />
-      </div>
-      <div id="cards"></div>
+      <section id="spotlight" hidden aria-label="Featured shows"></section>
+      <div class="promise">See your view before you book your seat.</div>
+      <h2 id="upcoming" hidden></h2><div id="shelves"></div>
     </div>
     <div id="booking" hidden>
       <div class="line">
@@ -108,9 +101,9 @@
               <option>6</option>
             </select></label
           >
-          <button onclick="best()">Together in this row</button>
+          <button onclick="best()">Find together</button>
 <input id="groupBudget" type="number" min="1" placeholder="Group budget ₹" aria-label="Total ticket budget excluding extras">
-<button onclick="studio.together()">Best group across rows</button
+<button id="automaticGroup" onclick="studio.together()">Suggest best seats</button
           ><select
             aria-label="Seat section"
             id="sector"
@@ -206,7 +199,7 @@
   <output hidden></output>
   <script src="/static/cities.js"></script>
   <script src="/static/plus.js"></script>
-  <script src="/static/discover.js"></script>
+  <script src="/static/explore.js"></script><script src="/static/discover.js"></script>
   <script src="/static/account.js"></script>
   <script src="/static/map.js"></script>
   <script src="/static/floor.js"></script>
