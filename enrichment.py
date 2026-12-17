@@ -46,6 +46,10 @@ def register_content(app,shows):
 
     @app.get('/discover/listings')
     def listings():
+        from providers import combined
+        return combined(partner)
+
+    def partner():
         url=os.getenv('LISTINGS_URL')
         now=int(time.time())
         if not url:return dict(configured=False,items=[])

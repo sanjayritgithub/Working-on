@@ -26,7 +26,7 @@ services:
   web:
     build: .
     restart: unless-stopped
-    env_file: .env
+    env_file: ${SV_ENV_FILE:-.env}
     environment:
       SV_ENV: production
       SV_BIND: 0.0.0.0
@@ -37,7 +37,7 @@ services:
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_healthy}
-    volumes: ["signing:/data"]
+    volumes: ["signing:/data", "${SV_SECRETS_DIR:-./secrets}:/run/seatverse:ro"]
     healthcheck:
       test: ["CMD","python","-c","import os,urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8095/health',headers={'Host':os.environ['DOMAIN']}),timeout=5)"]
       interval: 10s

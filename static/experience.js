@@ -82,10 +82,10 @@ const experience=(()=>{
     if(!box||!feed?.configured||typeof city==='undefined')return;
     box.replaceChildren();
     if(feed.unavailable){box.textContent='Live listings temporarily unavailable.';return}
-    const rows=feed.items.filter(x=>x.city===city);
+    const rows=feed.items.filter(x=>x.city===city||x.city==='*');
     if(!rows.length)return;
     const heading=document.createElement('h2'),rail=document.createElement('div');
-    heading.textContent='From our partners · '+city;
+    heading.textContent='More to explore · '+city;
     rail.className='rail';
     for(const item of rows){
       const card=document.createElement('article');
@@ -100,6 +100,9 @@ const experience=(()=>{
       rail.append(card);
     }
     box.append(heading,rail);
+    const sources=document.createElement('small');
+    sources.textContent=[rows.some(x=>x.kind==='Football')?'Football data provided by football-data.org':'',rows.some(x=>x.venue==='India · TMDB')?'This product uses the TMDB API but is not endorsed or certified by TMDB.':'',feed.failed?.length?'Unavailable · '+feed.failed.join(', '):''].filter(Boolean).join(' · ');
+    box.append(sources);
   }
   async function refresh(){
     if(document.hidden)return;
