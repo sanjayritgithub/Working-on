@@ -54,6 +54,7 @@ const studio = (() => {
 })();
 function adjacent(event,taken,n,cap) {
   if (!Number.isInteger(n) || n<1 || n>6) return null;
+  const pref=document.getElementById('preference')?.value||'view';
   const rows = new Map();
   for (const [id,s] of Object.entries(event.seats)) {
     if (!rows.has(s.r)) rows.set(s.r,[]);
@@ -64,11 +65,17 @@ function adjacent(event,taken,n,cap) {
     seats.sort((a,b)=>a.c-b.c);
     for (let i=0;i+n<=seats.length;i++) {
       const group=seats.slice(i,i+n), a=group[0];
-      if (group.some((s,j)=>taken.has(s.id)||s.access||s.limited||
+      if (group.some((s,j)=>taken.has(s.id)||(pref!=='accessible'&&(s.access||s.limited))||
         s.block!==a.block||s.c!==a.c+j)) continue;
       const cost=group.reduce((sum,s)=>sum+s.price,0);
       if (cost>cap) continue;
-      const score=Math.abs(a.c+n/2-event.cols/2)+Math.abs(a.r-(event.rows-1)*.6);
+      if(pref==='accessible'&&!group.some(s=>s.access))continue;
+      if(pref==='aisle'&&seats[i-1]?.block===a.block&&seats[i+n]?.block===a.block)continue;
+      const center=Math.abs(a.c+n/2-event.cols/2);
+      const fallback=center+Math.abs(a.r-(event.rows-1)*.6);
+      const scores=group.map(s=>world?.sightline?.(s.id)?.score??(100-fallback));
+      const quality=scores.reduce((v,x)=>v+x,0)/n;
+      const score=pref==='value'?-quality/Math.max(1,cost):pref==='centre'?center*100-quality:pref==='clear'?-Math.min(...scores):-quality;
       if (score<bestScore) {
         bestScore=score;
         result=group.map(s=>s.id);
@@ -85,7 +92,7 @@ function updateSeatRail() {
   if (rail.hidden) return;
   const seat = e.seats[focusId];
   const metrics = seat && world?.sightline?.(focusId);
-  el("sightline").textContent = metrics ? "Est. visibility "+metrics.score+"/100 · "+metrics.distance+" m · "+metrics.angle+"° off centre" : "";
+  el("sightline").textContent = metrics ? "View score · "+metrics.score+"/100 · "+metrics.distance+" m · "+metrics.angle+"° off centre" : "";
   el("returnSeat").disabled = !picks.length;
   const title = seat ? "Seat " + focusId + " · " + money(seat.price) : "3D preview";
   const context = seat ? [

@@ -160,3 +160,24 @@ body:not(.viewing) #backPreview{display:none}
 .notebook textarea{width:100%;display:block;min-height:72px;background:#101116;border:1px solid #373947;border-radius:12px;color:white;font:inherit;padding:10px;margin:10px 0}
 .notebook select{margin-top:12px}
 .notebook small{display:block;color:#65e4bd}
+.heroClip{position:absolute;inset:0;object-fit:cover;pointer-events:none}
+#local5,#loungeTools,#soon5:not(:empty){margin:18px 0}
+#near5,#places5 a,#resume5,#soon5 button,#loungeTools label{display:inline-flex;align-items:center;gap:8px;margin:4px;padding:12px 15px;color:#f5f7fa;background:#171921;border:1px solid #ffffff14;border-radius:14px;text-decoration:none}
+#places5 a,#resume5,#offers5,#soon5 small{color:#65e4bd}
+#soon5 button{align-items:start;flex-direction:column;min-width:185px;text-align:left}
+#soon5 h2{font-size:20px;letter-spacing:-.035em;margin:0 0 6px}
+#loungeTools summary{cursor:pointer;color:#65e4bd}
+#extras label:has(#drinks):before,#extras label:has(#snack):before{content:"";display:inline-block;width:64px;height:64px;border-radius:11px;background:url('/static/art/concessions.webp') left center/200% 100%}
+#extras label:has(#drinks):before{background-position:right center}
+#extras label{display:flex;align-items:center;gap:7px}
+#extras input[type=checkbox],#loungeTools input{width:18px}
+.searching #local5,.searching #soon5{display:none}
+@media(max-width:680px){#soon5:not(:empty){display:flex;align-items:center;overflow:auto}#soon5 h2{font-size:16px}#soon5 button{min-width:155px}#offers5{font-size:12px}}
+body.book #modeBanner{float:none;text-align:right;margin:4px 0}
+body.book #modes{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+body.book #modes[hidden]{display:none}
+#bookingSteps{font-size:12px}
+#future5 article{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 0;border-top:1px solid #ffffff15;color:#b4b8c4}
+#future5 a{color:#65e4bd;text-decoration:none}
+#future5 a:first-child{color:white;font-weight:700}
+.searching #future5{display:none}

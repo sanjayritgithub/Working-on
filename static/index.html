@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="utf-8" /><meta
+  <meta charset="utf-8" /><script type="importmap">{"imports":{"three":"/static/three.module.min.js"}}</script><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
   /><title>SeatVerse · Bengaluru</title
@@ -73,17 +73,17 @@
 </div>
 <button id="mobileTools" aria-controls="cameraBar" aria-expanded="false">Camera controls</button>
 <section id="inspector" hidden></section>
-    <div id="browse">
+    <div id="browse"><a id="resume5" hidden>Continue booking →</a>
       <section id="spotlight" hidden aria-label="Featured shows"></section>
-      <div class="promise">See your view before you book your seat.</div>
-      <h2 id="upcoming" hidden></h2><section id="partnerShows"></section><div id="shelves"></div>
+      <div class="promise">Experience your seat before you book it.</div>
+      <section id="local5"><button id="near5">Nearby theatres</button><span id="offers5"></span><div id="places5"></div></section><div id="soon5"></div><h2 id="upcoming" hidden></h2><section id="partnerShows"></section><div id="shelves"></div>
     </div>
     <div id="booking" hidden>
       <div class="line">
         <h2 id="subtitle"></h2>
         <button onclick="venues()">Change venue / time</button>
       </div>
-      <div id="times"></div>
+      <details id="loungeTools"><summary>Cinema atmosphere</summary><label><input type="checkbox" id="crowd"> Simulated audience</label><label><input type="checkbox" id="ambience"> Stereo ambience</label><label><input type="checkbox" id="project"> Play teaser on screen</label></details><div id="times"></div>
       <section id="zones" hidden></section>
       <section id="plan">
         <aside id="peek" hidden><button id="peekJump"><img alt=""><strong></strong></button><button id="peekClose" aria-label="Hide preview">×</button></aside>
@@ -103,7 +103,7 @@
               <option>6</option>
             </select></label
           >
-          <button onclick="best()">Find together</button>
+          <label>Preference<select id="preference"><option value="view">Best view</option><option value="value">Best value</option><option value="couple">Couple · 2</option><option value="family">Family · 4</option><option value="accessible">Wheelchair space</option><option value="aisle">Aisle</option><option value="centre">Centre</option><option value="clear">No limited-view flags</option></select></label>
 <input id="groupBudget" type="number" min="1" placeholder="Group budget ₹" aria-label="Total ticket budget excluding extras">
 <button id="automaticGroup" onclick="studio.together()">Suggest best seats</button
           ><select
@@ -121,7 +121,7 @@
         <div id="stage"></div><div id="map"></div>
         
       </section>
-      <div id="extras">
+      <div id="extras"><label id="promoWrap" hidden>Offer code <input id="offerCode" maxlength="32" autocomplete="off"></label>
         <label><span>Juice</span> · ₹80 <select id="drinks" onchange="draw()" aria-label="Juice quantity"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
         <label
           ><input type="checkbox" id="parking" onchange="draw()" /> Parking ·
@@ -207,4 +207,4 @@
   <script src="/static/map.js"></script>
   <script src="/static/floor.js"></script>
   <script defer src="/static/feed.js"></script><script src="/static/studio.js"></script><script src="/static/app.js"></script><script src="/static/next.js"></script><script src="/static/cinema.js"></script>
-<script src="/static/languages.js"></script></html>
+<script src="/static/v5.js"></script><script src="/static/languages.js"></script></html>

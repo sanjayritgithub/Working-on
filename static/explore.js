@@ -32,7 +32,7 @@ const showcase=(()=>{
      img.fetchPriority=wide?'high':'auto';
      if(!wide)img.loading='lazy';
      img.className='coverPhoto '+file;
-     img.src='/static/art/'+file+'.webp';
+     img.src=window.v5Asset('/static/art/'+file+'.webp');
      node.prepend(img);
    }else if(tile){
      const picture=document.createElement('div');
@@ -64,6 +64,18 @@ const showcase=(()=>{
    box.hidden=false;
    box.innerHTML='<div class="wideArt"></div><div class="featureText"><small></small><h1></h1><p></p><div><button class="mainAction">Book tickets ↗</button><button class="tryView">Preview in 3D</button></div></div><div class="slider"><button aria-label="Previous feature">‹</button><span></span><button aria-label="Next feature">›</button></div>';
    paint(box.querySelector('.wideArt'),x,true);
+   if(x.title==='Beyond Mars'&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&!navigator.connection?.saveData){
+     const video=document.createElement('video');
+     video.src=window.v5Asset('/static/art/teaser6.mp4');video.playsInline=true;video.autoplay=true;video.muted=true;
+     video.className='coverPhoto heroClip';video.onended=()=>video.remove();video.onerror=()=>video.remove();
+     box.querySelector('.wideArt').append(video);
+     const pause=document.createElement('button');pause.textContent='Ⅱ';pause.setAttribute('aria-label','Pause or play teaser');
+     pause.onclick=()=>video.paused?video.play():video.pause();
+     video.onplay=()=>pause.textContent='Ⅱ';video.onpause=()=>pause.textContent='▶';
+     video.onended=()=>{video.remove();pause.remove()};
+     box.querySelector('.slider').prepend(pause);
+     pause.className='clipPause';
+   }
    box.querySelector('small').textContent=x.kind+'   /   '+x.city;
    box.querySelector('h1').textContent=x.title;
    box.querySelector('p').textContent=x.date+'   ·   '+x.venue+'   ·   From '+money(x.base);
@@ -72,7 +84,7 @@ const showcase=(()=>{
    box.querySelector('.tryView').hidden=x.model>=3;
    box.querySelector('.slider').hidden=features.length<2;
    box.querySelector('.slider span').textContent=String(index+1).padStart(2,'0')+' / '+String(features.length).padStart(2,'0');
-   box.querySelectorAll('.slider button').forEach((b,i)=>b.onclick=()=>{slide(i?1:-1);box.querySelectorAll(".slider button")[i].focus({preventScroll:true})});
+   box.querySelectorAll('.slider button:not(.clipPause)').forEach((b,i)=>b.onclick=()=>{slide(i?1:-1);box.querySelectorAll(".slider button:not(.clipPause)")[i].focus({preventScroll:true})});
  }
  function shelf(name,items,tag,expanded=false){
    if(!items.length)return;
@@ -125,7 +137,7 @@ const showcase=(()=>{
  }
  function render(reset=false){
    if(!events)return;
-   experience.listings();
+   experience.listings();window.refreshLocal?.();
    const term=el('search').value.toLowerCase().trim();
    const unique=new Map(),pop=new Map();
    for(const x of events){

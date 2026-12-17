@@ -52,11 +52,17 @@
     button.textContent=candidate?'Select recommended · '+candidate.join(', ')+' · '+
       money(candidate.reduce((sum,id)=>sum+e.seats[id].price,0)):'No matching group';
   }
-  el('party').addEventListener('change',suggest);
+  el('preference').onchange=()=>{
+    const count={couple:2,family:4,accessible:1}[el('preference').value];
+    if(count)el('party').value=count;
+    suggest();
+  };
+  el('party').addEventListener('change',()=>{if(['couple','family'].includes(el('preference').value))el('preference').value='view';suggest()});
   el('groupBudget').addEventListener('input',suggest);
   window.updateCinema=()=>{
     if(document.body.classList.contains('book'))suggest();
     if(!e)return;
+    el('loungeTools').hidden=!viewing||e.model!==1;
     const seated=[1,2].includes(e.model);
     hero.classList.toggle('numbered',seated);
     if(!viewing) tools(false);
@@ -74,9 +80,9 @@
     if(seated)for(const id of picks){
       const seat=e.seats[id];if(!seat)continue;
       if(seat.limited)limits.push(id);
-      rows.push(line(id+' · '+seat.tier,seat.price));
+      rows.push(line(id+' · '+seat.tier,window.v5Price(seat.price)));
     }
-    if(e.model===0&&zone&&e.seats[zone])rows.push(line(zone+' × '+qty,e.seats[zone].price*qty));
+    if(e.model===0&&zone&&e.seats[zone])rows.push(line(zone+' × '+qty,window.v5Price(e.seats[zone].price)*qty));
     if(el('parking').checked)rows.push(line('Parking',150));
     if(+el('drinks').value)rows.push(line('Juice × '+el('drinks').value,80*el('drinks').value));
     if(el('snack').checked)rows.push(line('Snack box',220));

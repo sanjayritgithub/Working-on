@@ -45,3 +45,16 @@ def combined(partner):
         except Exception:failed.append(name)
     down=bool(failed and not rows)
     return dict(configured=configured,items=rows,failed=failed,unavailable=down),503 if down else 200
+
+def releases():
+    key=os.getenv('TMDB_TOKEN')
+    if not key:return []
+    today=datetime.now(timezone(timedelta(hours=5,minutes=30))).date()
+    data=download('https://api.themoviedb.org/3/movie/upcoming?region=IN&language=en-US&page=1',key,int(time.time()/3600))
+    result=[]
+    for film in data['results']:
+        try:date=datetime.strptime(film['release_date'],'%Y-%m-%d').date()
+        except (KeyError,TypeError,ValueError):continue
+        if date<=today:continue
+        result.append(dict(title=film['title'],date=date.isoformat(),days=(date-today).days,id=int(film['id'])))
+    return sorted(result,key=lambda x:x['date'])[:6]

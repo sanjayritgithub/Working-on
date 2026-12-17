@@ -1272,6 +1272,7 @@ async function hold() {
       parking:
         el("parking")?.checked || false,
 
+      promo: el("offerCode").value.trim(),
       drinks: Number(el("drinks").value),
       snack:
         el("snack")?.checked || false
@@ -1310,6 +1311,7 @@ async function hold() {
       overview();
     }
 
+    try{localStorage.svResume=JSON.stringify({show:showId,batch:reservation.batch})}catch{}
     location.assign("/static/checkout.html?show="+showId+"&batch="+encodeURIComponent(reservation.batch));
 
   } catch (error) {
@@ -1671,7 +1673,7 @@ async function wallet() {
 
             <p>
               <a
-                href="/receipt/${safeToken}" style="color:#67efc1">Ticket PDF</a> ${experience.walletLinks(bookingState.wallets||[],ticket.token).map(a=>a.outerHTML).join(" · ")}
+                href="/receipt/${safeToken}" style="color:#67efc1">Ticket PDF</a> · <a href="/calendar/${safeToken}">Add to calendar</a> ${experience.walletLinks(bookingState.wallets||[],ticket.token).map(a=>a.outerHTML).join(" · ")}
             </p>
             <br>
 

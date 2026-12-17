@@ -1,4 +1,9 @@
 import store
+import v5
+if __import__('os').getenv('SENTRY_DSN'):
+    import sentry_sdk
+    sentry_sdk.init(send_default_pii=False,include_local_variables=False,max_request_body_size='never',
+        before_send=lambda event,hint:{k:v for k,v in event.items() if k not in ('request','user','breadcrumbs','extra','transaction')})
 import re
 import io, os, secrets, sqlite3, time
 from pathlib import Path
@@ -42,6 +47,10 @@ with store.connect(db,True) as con:
 from programming import install_catalog
 samples=set(by_id)
 install_catalog(transaction,events,layouts,by_id)
+for showing in events:
+    if showing['kind']=='Movie':
+        survey=v5.surveys.get(showing['city']+'|'+showing['venue'])
+        if survey:showing['survey']=survey
 from commerce import live
 if live():
     events[:]=[e for e in events if e['id'] not in samples]
@@ -152,11 +161,13 @@ def api(action):
             mine=[dict(r) for r in run("select * from tickets where owner=? and state!='expired' order by rowid desc",(me,))]
             for ticket in mine:
                 ticket['seat']=ticket['seat'].split('#')[0]
+                cost=run('select fee,tax,saved from v5fees where token=?',(ticket['token'],)).fetchone()
+                if cost:ticket.update(service_fee=cost[0],tax=cost[1],saved=cost[2])
                 extra=run('select * from extras where token=?',(ticket['token'],)).fetchone()
                 if extra:
                     ticket['price']+=extra['amount']
                     ticket['seat']+=' + '+extra['description']
-            return dict(wallets=platforms(),gateway=gateway(),live=live(),now=time.time(),busy=[] if standing else sorted(active),mine=mine,
+            return dict(notices=bool(session.get('contact') and os.getenv('DELIVERY')=='provider'),wallets=platforms(),gateway=gateway(),live=live(),now=time.time(),busy=[] if standing else sorted(active),mine=mine,
                         booked=[] if standing else sorted(k for k,v in statuses.items() if v in ('paid','used')),
                         held=[] if standing else sorted(k for k,v in statuses.items() if v=='held'),
                         unavailable=[] if standing else sorted(k for k,v in statuses.items() if v=='refunding'),
@@ -195,11 +206,20 @@ def api(action):
                     return response
             batch=secrets.token_hex(12)
             capacity=sum(t.get('capacity',1) for t in layout.values())
+            pricing=v5.policy()
+            code=str(d.get('promo','')).strip().upper()
+            if code and code!=pricing['code']:return dict(error='Offer code unavailable'),400
             discount=10 if os.getenv('DYNAMIC_PRICING')=='1' and len(active)*4<capacity else 0
             until=time.time()+300
             try:
+                if code:discount=max(discount,pricing['percent'])
                 for s in seats:
-                    run('insert into tickets(token,batch,owner,show,seat,price,state,until) values(?,?,?,?,?,?,?,?)',(secrets.token_hex(16),batch,me,i,s,layout[s.split('#')[0]]['price']*(100-discount)//100,'held',until))
+                    token=secrets.token_hex(16)
+                    full=layout[s.split('#')[0]]['price']
+                    net=full*(100-discount)//100
+                    run('insert into tickets(token,batch,owner,show,seat,price,state,until) values(?,?,?,?,?,?,?,?)',(token,batch,me,i,s,net+pricing['fee']+pricing['tax'],'held',until))
+                    if discount or pricing['fee']:
+                        run('insert into v5fees values(?,?,?,?)',(token,pricing['fee'],pricing['tax'],full-net))
                 drinks=d.get('drinks',0)
                 if type(drinks)!=int or not 0<=drinks<=6:
                     c.rollback()
@@ -231,6 +251,7 @@ from receipts import register_receipts
 register_receipts(app,transaction,by_id)
 from split import register_split
 register_split(app,transaction)
+v5.register(app,transaction,by_id)
 from enrichment import register_content
 register_content(app,by_id)
 from passes import register_passes, platforms
@@ -242,5 +263,6 @@ if __name__=='__main__':
     start(db)
     from commerce import worker
     worker(transaction)
+    v5.worker(transaction,by_id)
     print('SeatVerse http://127.0.0.1:8095',flush=True)
     serve(app,host=os.getenv('SV_BIND','127.0.0.1'),port=8095,threads=16,connection_limit=1500 if public else 100,backlog=1500,asyncore_use_poll=public, **(dict(trusted_proxy='*',trusted_proxy_headers={'x-forwarded-for','x-forwarded-proto'}) if public else {}))

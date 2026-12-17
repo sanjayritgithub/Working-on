@@ -127,6 +127,7 @@ def register_commerce(app,tx,events):
                 if run("select count(*) from tickets where owner=? and show=? and state in ('held','paid','used')",(target[0],t['show'])).fetchone()[0]>=6:abort(409)
                 new=secrets.token_hex(16)
                 run("update tickets set owner=?,token=? where token=?",(target[0],new,token))
+                run('update v5fees set token=? where token=?',(new,token))
                 run('update extras set token=? where token=?',(new,token))
                 run('insert into gifted values(?)',(new,))
             elif action=='refund' and gateway():

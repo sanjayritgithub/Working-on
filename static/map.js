@@ -491,7 +491,7 @@ function draw() {
 
   const seatTotal = picks.reduce(
     (sum, id) =>
-      sum + e.seats[id].price,
+      sum + window.v5Price(e.seats[id].price),
     0
   );
 

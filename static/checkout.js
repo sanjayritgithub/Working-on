@@ -47,6 +47,10 @@ async function sync(){
   if(t.state==='paid'){
    const qr=document.createElement('img');
    qr.src='/qr/'+encodeURIComponent(t.token);qr.alt='Entry QR for '+t.seat;
+   const notice=document.createElement('button');notice.textContent='Send confirmation & reminder';
+   notice.onclick=async()=>{try{await post('/notices/'+t.token);notice.disabled=true;notice.textContent='Reminder scheduled'}catch{notice.textContent='Requires sign-in and delivery setup'}};
+   if(s.notices)line.append(notice);
+   const cal=document.createElement('a');cal.href='/calendar/'+encodeURIComponent(t.token);cal.textContent='Add to calendar';line.append(cal);
    line.append(qr,...experience.walletLinks(s.wallets||[],t.token));
    const a=document.createElement('a');a.href='/receipt/'+encodeURIComponent(t.token);a.textContent='Ticket PDF';line.append(a);
    const share=document.createElement('button');share.textContent='Share PDF';
@@ -55,6 +59,10 @@ async function sync(){
   }
   ui('lines').append(line);
  }
+ }
+ if(rows.length){
+   const fees=rows.reduce((sum,r)=>sum+(r.service_fee||0),0),tax=rows.reduce((sum,r)=>sum+(r.tax||0),0);
+   ui('fees5').textContent='Tickets & extras ₹'+(rows.reduce((sum,r)=>sum+r.price,0)-fees-tax)+' · Convenience ₹'+fees+' · Tax ₹'+tax+(rows.some(r=>r.saved)?' · Saved ₹'+rows.reduce((v,r)=>v+(r.saved||0),0):'');
  }
  ui('total').textContent=rows.length?'Booking total '+money(rows.reduce((n,t)=>n+t.price,0)):'';
  if(!active){waiting=false;ui('note').textContent=rows.some(t=>t.state==='paid')?'Keep your QR private. Present one code per guest at entry.':'Check My tickets for details.'}

@@ -5,6 +5,9 @@ from urllib.parse import urlencode
 
 def deliver(contact,code):
     text=f'SeatVerse verification code {code}. Valid for 5 minutes.'
+    return send_message(contact,'SeatVerse verification',text)
+
+def send_message(contact,subject,text):
     if os.getenv('DELIVERY','terminal')=='terminal':
         print(contact,text,flush=True)
         return
@@ -12,7 +15,7 @@ def deliver(contact,code):
         msg=EmailMessage()
         msg['From']=os.environ['SMTP_USER']
         msg['To']=contact
-        msg['Subject']='SeatVerse verification'
+        msg['Subject']=subject
         msg.set_content(text)
         port=int(os.getenv('SMTP_PORT','465'))
         ctx=ssl.create_default_context()

@@ -49,7 +49,7 @@ function drawZones() {
       " × " +
       qty +
       " · " +
-      money(e.seats[zone].price * qty + addOnTotal())
+      money(window.v5Price(e.seats[zone].price) * qty + addOnTotal())
     : "Standing passes only";
   el("reserve").disabled = !zone || n < qty;
   el("preview").hidden = !zone || !world || viewing;

@@ -39,6 +39,7 @@ let flat = !!ren.fallback,
   cart = [];
 const show = Number(new URLSearchParams(location.search).get("id"));
 const fixture = await (await fetch("/fixture/" + show)).json();
+const stadiumPricing=(await (await fetch("/discover/options")).json()).pricing;
 const venue=(await (await fetch("/static/venues.json")).json())[fixture.venue] || {};
 let s,
   sport = fixture.model - 3,
@@ -170,12 +171,59 @@ function field() {
     }
   }
 }
+let board=null;
+function upgrades(){
+ const canvas=document.createElement('canvas');canvas.width=768;canvas.height=200;
+ const paint=canvas.getContext('2d'),screen=new T.CanvasTexture(canvas);screen.colorSpace=T.SRGBColorSpace;
+ board=()=>{
+   paint.fillStyle='#091321';paint.fillRect(0,0,768,200);paint.textAlign='center';
+   paint.font='bold 45px sans-serif';paint.fillStyle='#f4f8ff';paint.fillText(fixture.title,384,83,734);
+   paint.font='32px monospace';paint.fillStyle='#63ebc2';
+   paint.fillText('PREVIEW   •   '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+' IST',384,151);
+   screen.needsUpdate=true;
+ };
+ board();
+ for(const sign of [-1,1]){
+   const panel=new T.Mesh(new T.PlaneGeometry(22,5.73),new T.MeshBasicMaterial({map:screen}));
+   panel.position.set(0,23,sign*(rz+22));panel.lookAt(0,8,0);s.add(panel);
+   for(let i=-2;i<=2;i++){
+      box(sign*(rx+28),18,i*5.3,4,3.2,5,0x28364d);
+      box(sign*(rx+25.95),18,i*5.3,.11,2.3,4.7,day?0x608ca0:0xe1ae6c);
+   }
+   for(const z of [-1,1]){
+     const x=sign*(rx+20)*.78,q=z*(rz+20)*.78;
+     box(x,15,q,.55,30,.55,0x606875);
+     const lamp=box(x,30,q,8,3,.45,0xe6eeff);
+     lamp.lookAt(0,0,0);lamp.material.emissive.set(day?0x666666:0xffffff);
+   }
+ }
+ if(sport===0){
+   const path=new T.CatmullRomCurve3(Array.from({length:96},(_,i)=>v(43*Math.cos(i*Math.PI/48),.11,35*Math.sin(i*Math.PI/48))),true);
+   s.add(new T.Mesh(new T.TubeGeometry(path,160,.085,6,true),new T.MeshStandardMaterial({color:0xffe499})));
+ }
+ if(sport<=2){
+   const tile=document.createElement('canvas');tile.width=tile.height=256;
+   const ctx=tile.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,256,256);
+   for(let i=0;i<16000;i++){
+     ctx.fillStyle='rgba(26,19,4,'+Math.random()*.24+')';
+     ctx.fillRect(Math.random()*256,Math.random()*256,sport===1?18:1,sport===1?1:3);
+   }
+   const grain=new T.CanvasTexture(tile);grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(2,7);
+   s.traverse(obj=>{
+     const p=obj.geometry?.parameters;
+     if(obj.geometry?.type==='CircleGeometry'||(p?.depth>=14&&p.height<.4&&p.width>1)){
+       obj.material.map=grain;obj.material.needsUpdate=true;
+     }
+   });
+ }
+}
 function build() {
   roof = [];
   if (s)
     s.traverse((o) => {
       o.dispose?.();
       o.geometry?.dispose();
+      o.material?.map?.dispose();
       o.material?.dispose();
     });
   s = new T.Scene();
@@ -197,6 +245,7 @@ function build() {
   if(venue.radius)[rx,rz]=venue.radius;
   box(0, -0.65, 0, 2 * rx + 6, 1, 2 * rz + 6, 0x222c40);
   field();
+  upgrades();
   if(sport===2) terraces();
   // Exterior shell, radial canopy, access concourse and surrounding city.
   const count = 96;
@@ -358,6 +407,7 @@ const seatTags = Array.from({ length: 96 }, (_, index) => {
   return tag;
 });
 let lastFrame = 0;
+setInterval(()=>{if(!document.hidden&&!flat&&board&&!matchMedia("(prefers-reduced-motion: reduce)").matches){board();tick()}},1000);
 function tick() {
   cancelAnimationFrame(frame);
   const now = performance.now();
@@ -722,7 +772,7 @@ function seatKey(t = tier, i = sector, j = r, k = n) {
 function cost(key) {
   const section = parseInt(key);
   return (
-    [2400, 1600, 800][Math.floor(section / 100) - 1] +
+    stadiumPricing.fee+stadiumPricing.tax+[2400, 1600, 800][Math.floor(section / 100) - 1] +
     (((section % 100) - 1) % 8 === 0 ? 400 : 0)
   );
 }
@@ -954,6 +1004,7 @@ $("hold").onclick = async () => {
       parking: $("parking").checked,
       snack: $("snack").checked, drinks:+$("juice").value,
     });
+    try{localStorage.svResume=JSON.stringify({show,batch:reservation.batch})}catch{}
     location.assign("/static/checkout.html?show="+show+"&batch="+encodeURIComponent(reservation.batch));
   } catch (err) {
     $("msg").textContent = err.message;

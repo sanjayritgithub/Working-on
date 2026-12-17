@@ -1,3 +1,4 @@
+import {lounge,clearLounge,film} from "./lounge.js";
 import { viewer, glow } from "./viewer.js";
 import * as T from "./three.module.min.js";
 
@@ -420,6 +421,7 @@ function cushion(
    SEAT POSITION
    ========================================================== */
 
+let survey={};
 function pos(seat) {
 
   const r = seat.r;
@@ -469,11 +471,11 @@ function pos(seat) {
 
   return v(
 
-    x * 0.85,
+    x * (survey.seatPitch??.85),
 
-    r * 0.29,
+    r * (survey.rise??.29),
 
-    r * 1.15 + 6
+    r * (survey.rowDepth??1.15) + (survey.firstRow??6)
 
   );
 }
@@ -504,7 +506,7 @@ function eyePos(id) {
   }
 
   return pos(seat).add(
-    v(0, 1.34, 0)
+    v(0, survey.eyeHeight??1.34, 0)
   );
 }
 
@@ -523,7 +525,7 @@ function screenInfo() {
 
       : e.model === 1
 
-        ? 18
+        ? (survey.screenWidth??18)
 
         : 9;
 
@@ -2076,6 +2078,7 @@ function createScreen(width) {
     reflection.rotation.x=-Math.PI/2;
     reflection.position.set(0,.958,-4.88);
     scene.add(reflection);
+    film(screen,mirror,image,e,screenGlow,animate);
   }
 }
 
@@ -2511,9 +2514,9 @@ function createSeating() {
 
     } else {
 
-      const y = row * 0.29;
+      const y = row * (survey.rise??.29);
 
-      const z = row * 1.15 + 6;
+      const z = row * (survey.rowDepth??1.15)+(survey.firstRow??6);
 
       const riser=box(
 
@@ -2527,7 +2530,7 @@ function createSeating() {
 
         0.32,
 
-        1.14,
+        (survey.rowDepth??1.15)-.01,
 
         "#ffffff"
 
@@ -2668,6 +2671,7 @@ function createSeating() {
   if (e.model === 1) {
 
     recliners();
+    lounge(scene,ids.filter(id=>!e.seats[id].access).map(id=>pos(e.seats[id])),animate);
 
   }
 
@@ -3794,9 +3798,11 @@ export function build(event) {
 
   }
 
+  clearLounge();
   disposeScene();
 
   e = event;
+  survey=event.model===1?(event.survey||{}):{};
 
   current = null;
 
