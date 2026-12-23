@@ -2,3 +2,34 @@
 @media(max-width:850px){header{height:60px;padding:0 10px}header strong{display:none}header small{font-size:11px}main{display:flex;flex-direction:column;height:calc(100dvh - 60px)}#viewer{height:41%;flex:none}aside{flex:1;padding:12px 13px 0;gap:12px}#tools{bottom:28px;font-size:12px;gap:0}#tools button{padding:6px;min-width:33px;min-height:34px}#guide{bottom:3px;font-size:11px}#mode{top:7px;left:7px;padding:7px;font-size:11px}#expand{top:6px;right:6px;padding:4px;min-height:34px}footer{padding-bottom:max(10px,env(safe-area-inset-bottom))}#seats button{min-height:44px}}
 #viewer:fullscreen{height:100%;width:100%}
 [hidden]{display:none!important}
+
+/* Keep the controls reachable with browser chrome, notches and short screens. */
+main{height:calc(100vh - 74px);height:calc(100dvh - 74px)}
+aside{min-height:0;min-width:0;scroll-padding-bottom:115px}
+#seats button{scroll-margin-bottom:12px}
+select,input{font-size:16px}
+#viewer.expanded{position:fixed;inset:0;width:100%;height:100%;z-index:10}
+#viewer.expanded #expand{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right))}
+#viewer.expanded #tools{bottom:max(32px,env(safe-area-inset-bottom))}
+#viewer.expanded #guide{display:none}
+#viewer.flat{height:52px}
+main.flat{display:flex;flex-direction:column;max-width:640px;margin:auto}
+main.flat aside{flex:1}
+#viewer.flat #mode{top:5px}
+@media(max-width:850px){
+ main{height:calc(100vh - 60px);height:calc(100dvh - 60px)}
+ #viewer{height:clamp(150px,34%,360px)}
+ #tools button,#expand{min-width:40px;min-height:42px}
+ #tools{max-width:100%}
+ header{padding-left:max(10px,env(safe-area-inset-left))}
+ #seats button{font-size:14px}
+}
+@media(max-height:530px) and (min-width:580px){
+ main:not(.flat){display:grid;grid-template-columns:minmax(0,1fr) min(50%,375px)}
+ #viewer{height:100%}
+ aside{padding-right:max(12px,env(safe-area-inset-right))}
+ #tools{font-size:12px;gap:0;bottom:12px}
+ #tools button{padding:5px;min-width:36px}
+ #guide{display:none}
+}
+@media(max-height:530px){footer{position:static}}

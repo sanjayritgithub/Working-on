@@ -18,6 +18,7 @@ const cost=price=>{
 const quote=()=>zone?cost(data.floor[zone].price)*qty:cart.reduce((n,k)=>n+cost(data.sections.find(s=>s.number===parseInt(k)).price),0);
 function payload(){return zone?{zone,quantity:qty}:{reserved:true,seats:[...cart]}}
 function fly(mode){
+ if(!engine)return;
  if(zone&&mode==='section')mode='view';
  const item=zone?engine?.floor(zone):engine?.chair(section,row,seat);
  engine?.fly(mode,item);
@@ -31,6 +32,9 @@ function clock(){
  $('message').textContent=note||(left>0?'Protected · '+left+'s':zone||cart.length?'Hold to recheck availability':'Select seats or a floor area');
 }
 function draw(){
+ const key=zone||id();
+ $('photo10').hidden=data.photos?.[key]?.cleared!==true;
+ $('photo10').onclick=async()=>{(await import('./photo.js')).photo(data.venue,key,data.city)};
  $('floor').classList.toggle('active',!!zone);$('chairs').classList.toggle('active',!zone);
  $('rows').hidden=!!zone;$('quantity').hidden=!zone;$('section').hidden=!!zone;
  $('block').replaceChildren(...keys().map(k=>new Option(zone?k:'Section '+k,k)));
@@ -95,6 +99,7 @@ async function sync(){
   const [a,b]=await Promise.all([api('state',{reserved:true}),api('state')]);
   if(seq!==latest||saving)return;
   const diff=!state||JSON.stringify([a.busy,a.automatic,a.pricing,b.remaining])!==JSON.stringify([state.busy,state.automatic,state.pricing,standing.remaining]);
+  if(note.startsWith('Connection interrupted'))note='';
   state=a;standing=b;used=new Set(a.busy);
   const lost=cart.filter(x=>used.has(x));
   if(lost.length){cart=cart.filter(x=>!used.has(x));until=0;note='Unavailable · '+lost.join(', ')}
@@ -104,11 +109,29 @@ async function sync(){
 async function start(){
  const res=await fetch('/arena/'+show);if(!res.ok)throw Error('Choose a concert from the home page.');
  data=await res.json();section=data.sections[8];
+ fetch('/static/venues.json').then(r=>r.json()).then(v=>{data.photos=v[data.city+'|'+data.venue]?.seatViews;if(state)draw()}).catch(()=>{});
  $('title').textContent=data.title;$('venue').textContent=data.venue+' · '+data.when;
  for(let i=0;i<section.rows;i++)$('row').add(new Option('Row '+String.fromCharCode(65+i),i));
  await sync();if(!state)throw Error('Unable to load inventory. Reload to retry.');
  for(const k of ['overview','section','view'])$(k).onclick=()=>fly(k);
- $('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('viewer').requestFullscreen?.();
+ function expand(on){
+  $('viewer').classList.toggle('expanded',on);
+  $('expand').textContent=on?'×':'⛶';
+  $('expand').setAttribute('aria-label',on?'Exit full screen':'Full screen');
+  $('expand').title=$('expand').getAttribute('aria-label');
+  document.querySelector('aside').inert=on;
+ }
+ $('expand').onclick=()=>expand(!$('viewer').classList.contains('expanded'));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')expand(false)});
+ function fallback(){
+  expand(false);engine=null;
+  $('viewer').classList.add('flat');
+  document.querySelector('main').classList.add('flat');
+  $('mode').textContent='3D unavailable · Choose seats below';
+  for(const k of ['tools','guide','expand','scene','tooltip'])$(k).hidden=true;
+ }
+ window.addEventListener('pageshow',e=>{if(e.persisted){saving=false;$('hold').textContent='Hold & review →';draw();sync()}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){clock();sync()}});
  $('minus').onclick=()=>engine?.zoom(9);$('plus').onclick=()=>engine?.zoom(-9);
  $('block').onchange=e=>choose(e.target.value);
  $('row').onchange=e=>{row=+e.target.value;draw();fly('section')};
@@ -140,7 +163,7 @@ async function start(){
  window.seatFeed=()=>show;window.seatRefresh=sync;import('./feed.js');
  setInterval(clock,500);setInterval(()=>{if(!document.hidden)sync()},7000);
  try{
-  const lib=await import('./arena3d.js');engine=lib.arena($('scene'),data,tap);draw();fly('overview')
- }catch(err){console.warn(err);$('mode').textContent='3D unavailable · Use the seat list';$('tools').hidden=true;$('guide').hidden=true}
+  const lib=await import('./arena3d.js');engine=lib.arena($('scene'),data,tap);$('scene').querySelector('canvas').addEventListener('webglcontextlost',fallback);draw();fly('overview')
+ }catch(err){console.warn(err);fallback()}
 }
 start().catch(err=>{$('mode').textContent=err.message;$('message').textContent=err.message});

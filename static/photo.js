@@ -1,6 +1,17 @@
 import * as T from './three.module.min.js';
 export async function photo(venue,seat,city){
  const settings=await (await fetch('/static/venues.json')).json();
+ const record=settings[city+'|'+venue]?.seatViews?.[seat];
+ if(record?.cleared===true&&/^\/static\/photos\/[\w-]+\.(jpg|jpeg|webp)$/i.test(record.file)&&record.credit){
+  const d=document.createElement('dialog'),pic=new Image(),close=document.createElement('button'),label=document.createElement('p');
+  d.style.cssText='width:min(94vw,980px);background:#15171f;color:white;border:none;border-radius:16px;padding:14px';
+  pic.style.cssText='width:100%;max-height:65vh;object-fit:contain';
+  label.textContent=[venue,seat,record.date,record.credit].join(' · ');
+  close.textContent='Close ×';close.onclick=()=>d.close();d.onclose=()=>d.remove();
+  pic.alt='View from '+seat+' at '+venue;
+  pic.onerror=()=>{label.textContent='Photo unavailable. Continue using the seat map.'};
+  pic.src=record.file;d.append(close,label,pic);document.body.append(d);d.showModal();return;
+ }
  const path=(settings[city+'|'+venue]||settings[venue])?.photos?.[seat];
  if(!path||!/^\/static\/[\w/-]+\.(jpg|jpeg|webp)$/i.test(path)){
   alert('No venue photograph for this position. Use the simulated 3D preview.');return;

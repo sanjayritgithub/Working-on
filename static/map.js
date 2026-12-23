@@ -337,7 +337,7 @@ function scrollMap(id) {
 
   map.scrollTop = Math.max(
     0,
-    line.offsetTop - 48
+    map.scrollTop + line.getBoundingClientRect().top - map.getBoundingClientRect().top - 48
   );
 
   const button = [
@@ -349,7 +349,7 @@ function scrollMap(id) {
 
   if (button) {
     map.scrollLeft =
-      button.offsetLeft -
+      map.scrollLeft + button.getBoundingClientRect().left - map.getBoundingClientRect().left -
       (
         map.clientWidth -
         button.offsetWidth
@@ -509,10 +509,11 @@ function draw() {
     seatTotal + addOnTotal();
 
 
+  renderLocator();
   // Update checkout summary
 
   el("summary").textContent = picks.length
-    ? picks.length + (picks.length===1?" seat":" seats") + " · " + money(total)
+    ? (picks.length<=2?picks.join(", "):picks.length+" seats") + " · " + money(total)
     : "Pick up to 20 seats";
 
   // Enable or disable reservation
@@ -688,4 +689,62 @@ function hint(id) {
             : ""
         )
       : "Row A is closest to the front · Select a seat";
+}
+// The overview navigates to full-size seats. Only the main grid changes inventory.
+function revealRow(r, id) {
+  const map=el('map');
+  if(map.hidden)el('fold7').click();
+  el('row').value=r;
+  el('row').dispatchEvent(new Event('change'));
+  el('rowGuide').hidden=true;
+  el('allRows').setAttribute('aria-expanded','false');
+  requestAnimationFrame(()=>{
+    scrollMap(id);
+    const target=[...map.querySelectorAll('.chair')].find(b=>b.dataset.id===id);
+    if(!target)return;
+    target.scrollIntoView({block:'center',inline:'center'});
+    target.focus({preventScroll:true});
+  });
+}
+document.getElementById('allRows').onclick=()=>{
+  const guide=el('rowGuide');
+  guide.hidden=!guide.hidden;
+  el('allRows').setAttribute('aria-expanded',String(!guide.hidden));
+  renderLocator();
+};
+function renderLocator(){
+  if(!e||![1,2].includes(e.model))return;
+  const guide=el('rowGuide'),tiers=el('tierJumps'),chips=el('seatChips');
+  const signature=JSON.stringify([e.id,picks,Array.from(busy),guide.hidden,window.v5Price(100),window.v5Price(0)]);
+  if(guide.dataset.key===signature)return;
+  guide.dataset.key=signature;
+  guide.replaceChildren();tiers.replaceChildren();chips.replaceChildren();
+  const add=(parent,text,action)=>{
+    const b=document.createElement('button');
+    b.textContent=text;b.onclick=action;parent.append(b);return b;
+  };
+  for(const id of picks){
+    const b=add(chips,id+' ×',()=>pick(id));
+    b.setAttribute('aria-label','Remove seat '+id);
+  }
+  const bands=new Set();
+  for(const [r,seats] of gridRows()){
+    const free=seats.filter(s=>!busy.has(s.id));
+    const price=money(window.v5Price(seats[0].price));
+    const band=seats[0].tier+' · '+price;
+    const jump=()=>revealRow(r,(free[Math.floor(free.length/2)]||seats[0]).id);
+    if(!bands.has(band)&&free.length){add(tiers,band,jump);bands.add(band)}
+    if(guide.hidden)continue;
+    const b=add(guide,rowName(r),jump);
+    b.disabled=!free.length;
+    b.setAttribute('aria-label','Row '+rowName(r)+', '+free.length+' available, '+price);
+    const dots=document.createElement('span');b.append(dots);
+    seats.forEach((seat,i)=>{
+      const dot=document.createElement('i');
+      dot.className=busy.has(seat.id)?'taken':picks.includes(seat.id)?'mine':'';
+      if(i&&seats[i-1].block!==seat.block)dot.style.marginLeft='5%';
+      dots.append(dot);
+    });
+    b.append(price);
+  }
 }

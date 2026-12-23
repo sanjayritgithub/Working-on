@@ -62,7 +62,7 @@
 <button id="backSeat" onclick="studio.back()" disabled>Previous seat</button>
 <button id="pair" onclick="studio.compareViews()" disabled>Compare last two</button>
 <canvas id="mini" width="320" height="160" aria-label="Seat map. Yellow marks your view, green marks your tickets" hidden></canvas>
-<details id="viewTools"><summary>More tools</summary><div><button onclick="openPhoto()">360° photo</button>
+<details id="viewTools"><summary>More tools</summary><div><button onclick="openPhoto()">Seat photo</button>
 <input type="number" id="maxCost" min="1" placeholder="Budget ₹" style="width:110px">
 <button onclick="recommend()">Recommend</button><button onclick="learn()">Like view</button></div></details>
   <button onclick="frontView()">Wide view</button>
@@ -117,6 +117,9 @@
         </div>
         <div class="seatKey"><span>Available</span><span>Selected</span><span>Booked</span><span>Held</span><span>! Limited view</span></div>
         <div id="priceKey" aria-label="Prices by section"></div>
+        <div id="locator"><button id="allRows" aria-expanded="false" aria-controls="rowGuide">All rows</button><div id="tierJumps" aria-label="Jump to price band"></div></div>
+        <div id="rowGuide" hidden></div>
+        <div id="seatChips"></div>
         <div id="hint">Scroll across for more seats ↔</div>
         <div id="stage"></div><div id="map"></div>
         

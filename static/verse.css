@@ -238,3 +238,24 @@ body.book #seatShortcuts{flex-wrap:nowrap;overflow-x:auto;max-width:100%}
  #views button{flex:0 0 84%;scroll-snap-align:start}
 }
 @media(max-height:530px){body.book.viewing #liveStage{position:relative}}
+
+@media(pointer:coarse){
+ body.book #map button[data-id],body.book #peek button,body.book #mobileTools{min-height:44px;min-width:44px}
+ body.book #booking :is(select,input){font-size:16px}
+}
+
+body.book #priceKey{display:none}
+#locator,#tierJumps,#seatChips,#rowGuide button,#rowGuide span{display:flex;align-items:center;gap:6px}
+#locator{margin:10px 0;min-width:0}
+#tierJumps,#seatChips{overflow-x:auto;scrollbar-width:thin}
+#locator button,#seatChips button,#rowGuide button{white-space:nowrap;min-height:44px;padding:8px 12px;font:600 13px system-ui;border:1px solid #353745;border-radius:12px;background:#171822;color:#eeeefa}
+#locator button[aria-expanded=true],#seatChips button{background:#382658;border-color:#9f82f9}
+#seatChips:not(:empty){padding:6px 0}
+#rowGuide{max-height:40vh;overflow:auto;padding:5px;background:#0b0c12;border-radius:14px}
+#rowGuide:before{content:"Tap a row to choose seats";display:block;text-align:center;font:13px system-ui;color:#b8b6cc;padding:10px}
+#rowGuide button{width:100%;border:none;background:transparent}
+#rowGuide button:hover,#rowGuide button:focus-visible{background:#26273a}
+#rowGuide span{flex:1;justify-content:center;gap:2px;margin:0 6px}
+#rowGuide i{height:10px;flex:1;max-width:14px;background:#68dfbd;border-radius:4px 4px 2px 2px}
+#rowGuide i.taken{background:#454854}
+#rowGuide i.mine{background:#a789ff}

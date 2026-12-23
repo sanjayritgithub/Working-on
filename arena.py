@@ -10,4 +10,4 @@ def register(app,shows,samples):
     def arena(number):
         x=shows.get(number)
         if number not in samples or not x or x['kind']!='Concert' or x['model']!=0:abort(404)
-        return dict(title=x['title'],venue=x['venue'],when=x['when'],floor=x['seats'],sections=sections)
+        return dict(city=x['city'],title=x['title'],venue=x['venue'],when=x['when'],floor=x['seats'],sections=sections)

@@ -1,13 +1,14 @@
+import {performers,sound,miniature} from './liveStage.js';
 import * as T from './three.module.min.js';
 const V=(...p)=>new T.Vector3(...p),PI=Math.PI;
 export function arena(host,data,select){
- const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+ const renderer=new T.WebGLRenderer({antialias:Math.min(innerWidth,innerHeight)>=800,powerPreference:'high-performance'});
  const canvas=renderer.domElement;
  host.append(canvas);
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(53,1,.04,540);
  cam.rotation.order='YXZ';
  scene.background=new T.Color(0x09081a);scene.fog=new T.FogExp2(0x21132f,.0038);
- const low=innerWidth<800||localStorage.svLite7==='1';
+ const low=Math.min(innerWidth,innerHeight)<800||localStorage.svLite7==='1';
  renderer.setPixelRatio(Math.min(devicePixelRatio,low?1:1.5));
  const resize=()=>{cam.aspect=host.clientWidth/Math.max(host.clientHeight,1);cam.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight,false);dirty=true};
  let dirty=true;
@@ -30,7 +31,7 @@ export function arena(host,data,select){
  const sun=new T.DirectionalLight(0xff7cab,2);sun.position.set(-12,18,-30);scene.add(sun);
  let seed=176;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
  const horizon=batch(800),windows=batch(32000),floorLights=batch(12000);
- for(let i=0;i<680;i++){
+ for(let i=0;i<(low?180:680);i++){
   const a=rand()*PI*2,r=83+rand()*120,x=Math.sin(a)*r,z=Math.cos(a)*r,h=rand()**3*28+2;
   horizon(V(x,h/2-8,z),5,h,5,0x151326,a);
   for(let j=0;j<h*1.3;j++){
@@ -46,6 +47,35 @@ export function arena(host,data,select){
   rail(V(sign*2.5,1.55,-19),.12,.12,12,0xff629e);
   for(let i=0;i<5;i++)box(sign*(16+i),7,-32, .24,14,.24,0x72265e);
   for(let i=0;i<9;i++)box(sign*12,14-i*.66,-26,1.2,.55,.85,0x090914);
+ }
+ // Physical stage rig, catwalk light strips and backlit musicians.
+ const rig=batch(1400,unit,true),bulbs=batch(900);
+ for(const sign of [-1,1]){
+  for(const x of [14,23]){
+   for(const dx of [-.28,.28])rig(V(sign*x+dx,9,-29.8),.14,18,.15,0x57546a);
+   for(let y=1;y<18;y++)rig(V(sign*x,y,-29.8),.7,.08,.18,0x9993a6);
+  }
+  for(let j=0;j<36;j++){
+   const x=sign*(j+.5)*.64;
+   rig(V(x,17.8,-30),.66,.82,2,0x322d46);
+   bulbs(V(x,17.45,-28.9),.36,.13,.12,j%3?0x65dfff:0xffb6d5);
+   if(j<25)bulbs(V(x,1.88,-23.93),.53,.14,.1,0xff6bb4);
+  }
+  for(let j=0;j<11;j++)bulbs(V(sign*2.43,1.35,-13.5-j),.12,.12,.84,0x74eaff);
+  for(let j=0;j<8;j++){
+   const x=sign*(4.2+j*1.5);
+   rig(V(x,2.25,-24.65),1,.55,.75,0x141223);
+  }
+ }
+ const perform=performers(scene),listen=sound(cam,stage);
+ const glow=document.createElement('canvas');glow.width=glow.height=128;
+ const gc=glow.getContext('2d'),halo=gc.createRadialGradient(64,64,0,64,64,64);
+ halo.addColorStop(0,'#fff');halo.addColorStop(.24,'#fff6');halo.addColorStop(1,'#fff0');
+ gc.fillStyle=halo;gc.fillRect(0,0,128,128);
+ const spriteMap=new T.CanvasTexture(glow);
+ for(let i=-4;i<=4;i++){
+  const light=new T.Sprite(new T.SpriteMaterial({map:spriteMap,color:i%2?0xff3399:0x4dc9ff,opacity:.65,depthWrite:false,blending:T.AdditiveBlending}));
+  light.position.set(i*5.4,17.3,-28.55);light.scale.set(8,8,1);scene.add(light);
  }
  const led=document.createElement('canvas');led.width=1024;led.height=512;
  const ctx=led.getContext('2d'),tex=new T.CanvasTexture(led);tex.colorSpace=T.SRGBColorSpace;
@@ -103,17 +133,25 @@ export function arena(host,data,select){
    if(rand()<.28)floorLights(pos.clone().add(V(0,1,0)),.11,.11,.11,rand()<.5?0xffb8ed:0xf2e9ff)
   }
  }
+ const arms=batch(2800,unit,true);
  const crowd=batch(5600,new T.CylinderGeometry(.19,.26,1,6),true),heads=batch(5600,new T.IcosahedronGeometry(.15,0),true);
  for(const [name,z] of Object.entries(data.floor)){
   const x=z.x,depth=z.z*.84-20,w=z.w*.86,d=z.d*.79;
   const area=patch([V(x-w/2,1.9,depth-d/2),V(x+w/2,1.9,depth-d/2),V(x-w/2,1.9,depth+d/2),V(x+w/2,1.9,depth+d/2)],z.color,.4);
   area.userData={name,pos:V(x,1.85,depth)};areas.push(area);
   for(let j=0;j<z.capacity;j++){
-   const X=x+(rand()-.5)*w,Z=depth+(rand()-.5)*d,h=1.25+rand()*.34;
+   if(low&&rand()<.38)continue;
+   const across=Math.ceil(Math.sqrt(z.capacity*w/d)),lines=Math.ceil(z.capacity/across);
+   const X=x+((j%across+.35+rand()*.3)/across-.5)*w;
+   const Z=depth+((Math.floor(j/across)+.35+rand()*.3)/lines-.5)*d,h=1.25+rand()*.34;
    if(Math.abs(X)<2.8&&Z<-12)continue;
+   if(Math.hypot(X-(depth<-12?4:x),Z-depth)<.7)continue;
    crowd(V(X,h/2,Z),1,h,1,[0x20152b,0x43204d,0x161329,0x603958][j%4]);
    heads(V(X,h+.06,Z),1,1,1,0x392537);
-   if(rand()<.23)floorLights(V(X+.2,h+.28,Z),.1,.14,.055,rand()<.5?0xffcbdb:0xa2dcff)
+   if(rand()<.23){
+    arms(V(X+.21,h+.03,Z),.085,.47,.1,0x684052);
+    floorLights(V(X+.21,h+.28,Z),.1,.16,.055,rand()<.5?0xffcbdb:0xa2dcff)
+   }
   }
  }
  for(const h of [8,16.3,17]){
@@ -190,20 +228,24 @@ export function arena(host,data,select){
   });
   seatObject.instanceColor.needsUpdate=backObject.instanceColor.needsUpdate=true;dirty=true
  }
+ miniature(renderer,scene).catch(()=>{});
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- let last=0,paint=0;
+ let last=0,paint=0,slow=0;
  function draw(now){
+  if(host.hidden)return;
   requestAnimationFrame(draw);
-  if(document.hidden||now-last<(low?40:24))return;
+  if(renderer.xr.isPresenting||document.hidden||now-last<(low?40:24))return;
   if(!dirty&&reduce)return;
+  if(!reduce&&low&&last&&now-last>84&&++slow===9){renderer.setPixelRatio(.75);resize()}
+  if(reduce)now=0;
   const ease=reduce?1:1-Math.exp(-Math.min(70,now-last)/240);last=now;
   cam.position.lerp(dest,ease);look.lerp(aim,ease);cam.lookAt(look);
   cam.rotation.y+=yaw;cam.rotation.x+=pitch;
   cam.fov+=(targetFov-cam.fov)*ease;cam.updateProjectionMatrix();
-  if(!reduce&&now-paint>140){screen(now*.001);paint=now}
+  if(!reduce&&now-paint>(low?500:160)){screen(now*.001);paint=now}
   beams.forEach((o,i)=>{o.rotation.z=(i-7)*.105+Math.sin(now*.00065+i*.4)*.17;o.rotation.x=.4+.22*Math.sin(i*2+now*.0004)});
   for(const a of areas)a.material.opacity=(hover===a.userData||(focus?.s&&focus.s===a.userData.s)) ? .68 : .28;
-  renderer.render(scene,cam);dirty=false
+  perform(now/1000);listen();renderer.render(scene,cam);window.svFrame?.();dirty=false
  }
  requestAnimationFrame(draw);
  return {fly,zoom,update,chair:(s,j,k)=>chairs[(s.tier*12+s.index)*140+j*14+k],floor:name=>areas.find(o=>o.userData.name===name).userData};

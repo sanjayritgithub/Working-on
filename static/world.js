@@ -192,7 +192,7 @@ function animate() {
     speed
   );
 
-  renderer.render(scene, cam);
+  renderer.render(scene, cam);window.svFrame?.();
 
   drawTags();
 

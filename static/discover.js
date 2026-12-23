@@ -144,7 +144,7 @@ function choose(i) {
   el("map").replaceChildren();
   if (!sport && document.body.classList.contains("book")) world?.build(e);
   if (!sport && document.body.classList.contains("book")) overview();
-  refresh();
+  refresh().catch(err=>{if(!document.hidden)notify('Unable to refresh seats. Retrying…')});
 }
 async function init() {
   
@@ -225,6 +225,14 @@ async function init() {
   }
   setInterval(clock, 500);
   setInterval(() => {
-    if (!document.hidden && !dlg.open && document.body.classList.contains("book")) refresh().catch(()=>{});
+    if (!bookingInProgress && !document.hidden && !dlg.open && document.body.classList.contains("book")) refresh().catch(()=>{});
   }, 4000);
 }
+
+// Preserve seat choices when the phone reclaims GPU memory.
+document.getElementById('scene').addEventListener('webglcontextlost',()=>{
+  if(viewing && e){
+    seatMode(false);
+    notify('Preview paused. Your selection is still on the 2D map.');
+  }
+},true);
