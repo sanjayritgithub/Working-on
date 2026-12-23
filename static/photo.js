@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js';
-export async function photo(venue,seat){
+export async function photo(venue,seat,city){
  const settings=await (await fetch('/static/venues.json')).json();
- const path=settings[venue]?.photos?.[seat];
+ const path=(settings[city+'|'+venue]||settings[venue])?.photos?.[seat];
  if(!path||!/^\/static\/[\w/-]+\.(jpg|jpeg|webp)$/i.test(path)){
   alert('No venue photograph for this position. Use the simulated 3D preview.');return;
  }

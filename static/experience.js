@@ -1,8 +1,9 @@
 const experience=(()=>{
   const cache=new Map();
   function info(x){
-    if(!cache.has(x.title))cache.set(x.title,fetch('/discover/movie/'+x.id).then(r=>r.ok?r.json():{}).catch(()=>({})));
-    return cache.get(x.title);
+    const key=JSON.stringify([x.title,x.year,x.language]);
+    if(!cache.has(key))cache.set(key,fetch('/discover/movie/'+x.id).then(r=>r.ok?r.json():{}).catch(()=>({})));
+    return cache.get(key);
   }
   function link(label,url){
     const a=document.createElement('a');
@@ -15,14 +16,74 @@ const experience=(()=>{
   function walletLinks(platforms,token){
     return platforms.map(p=>link(p==='apple'?'Apple Wallet':'Google Wallet','/pass/'+p+'/'+encodeURIComponent(token)));
   }
-  function poster(node,x){
+  const art=new Map([['Midnight Metro','midnight'],['One More Station','station'],['White Summit','summit']]);
+  function hd(img,url){
+    img.decoding='async';if(window.saveMedia){img.src=url.replace('/original/','/w780/');return}
+    if(url.includes('image.tmdb.org/t/p/w500/')){
+      img.srcset=url+' 500w, '+url.replace('/w500/','/w780/')+' 780w, '+url.replace('/w500/','/original/')+' 1500w';
+      img.sizes='(max-width:640px) 47vw, 320px';
+    }
+    img.src=url;
+  }
+  function poster(node,x,wide){
+    if(window.saveMedia)return;
+    if(!wide&&'IntersectionObserver' in window){
+      const observer=new IntersectionObserver(entries=>{
+        if(entries.some(v=>v.isIntersecting)){observer.disconnect();loadPoster(node,x,wide)}
+      },{rootMargin:'300px'});
+      observer.observe(node);
+    }else loadPoster(node,x,wide);
+  }
+  function loadPoster(node,x,wide){
     info(x).then(data=>{
-      if(!data.poster||!node.isConnected)return;
-      const img=new Image();
-      img.alt='';img.className='coverPhoto';
-      img.onload=()=>{node.querySelectorAll('img,.tileArt,.typeArt').forEach(n=>n.remove());node.prepend(img)};
-      img.src=data.poster;
+      if(!node.isConnected)return;
+      const local=art.get(x.title);
+      const url=wide?data.backdrop:data.poster;
+      if(!url&&!local)return;
+      const img=new Image();img.alt='';img.className='coverPhoto';
+      img.onload=async()=>{
+        try{await img.decode()}catch{return}
+        node.querySelectorAll('img,.tileArt,.typeArt').forEach(n=>n.remove());
+        node.classList.remove('graphic');
+        if(wide&&url)node.classList.remove('insetPoster');
+        node.prepend(img);
+      };
+      hd(img,url||'/static/art/'+local+'.webp');
     });
+  }
+  function playReviews(section,x){
+    const panel=document.createElement('details'),title=document.createElement('summary');
+    title.textContent='Movie reviews on Google';panel.className='playPanel';
+    const search=link('Search Google for reviews ↗','https://www.google.com/search?q='+encodeURIComponent(x.title+' movie reviews'));
+    panel.append(title,search);section.after(panel);
+    panel.ontoggle=async()=>{
+      if(!panel.open||panel.dataset.started)return;
+      panel.dataset.started='1';
+      try{
+        const data=await fetch('/discover/play/'+x.id).then(r=>r.json());
+        if(!data.source)return;
+        search.replaceWith(link('Open Google Play ↗',data.source));
+        title.textContent='Google Play'+(data.rating?' · ★ '+data.rating+' / 5':'')+(data.count?' · '+data.count+' ratings':'');
+        const entries=data.reviews||[];
+        if(!entries.length)return;
+        const sort=document.createElement('select'),more=document.createElement('button'),list=document.createElement('div');
+        sort.setAttribute('aria-label','Review order');
+        ['Provider order','Highest rating','Lowest rating'].forEach(label=>sort.add(new Option(label)));
+        more.textContent='More reviews';panel.append(sort,list,more);
+        let count=3;
+        function display(){
+          list.replaceChildren();more.hidden=count>=entries.length;
+          const sorted=entries.slice();
+          if(sort.selectedIndex)sorted.sort((a,b)=>(sort.selectedIndex===1?-1:1)*(Number(a.rating)-Number(b.rating)));
+          for(const entry of sorted.slice(0,count)){
+          const quote=document.createElement('blockquote'),by=document.createElement('b');
+          by.textContent=[entry.author,entry.rating?entry.rating+'/5':'',entry.date].filter(Boolean).join(' · ');
+          quote.append(by,document.createTextNode(entry.text));list.append(quote);
+          }
+        }
+        more.onclick=()=>{count+=3;display()};sort.onchange=()=>{count=3;display()};display();
+      }catch{delete panel.dataset.started}
+    };
   }
   function reviewFor(title){
     try{return JSON.parse(localStorage.getItem('svReview:'+title))||{}}catch{return {}}
@@ -57,12 +118,22 @@ const experience=(()=>{
     }
     if(x.kind!=='Movie')return;
     section.after(notebook(x));
+    playReviews(section,x);
+    const local=art.get(x.title);
+    if(local){const img=new Image();img.alt=x.title;img.src='/static/art/'+local+'.webp';section.append(img)}
     info(x).then(data=>{
       if(!section.isConnected||!data.source)return;
       const line=text=>{const p=document.createElement('p');p.textContent=text;section.append(p)};
-      if(data.poster){const img=new Image();img.src=data.poster;img.alt=x.title;section.append(img)}
+      if(data.poster){const img=new Image();img.alt=x.title;img.onload=()=>{section.querySelector(':scope > img')?.remove();section.prepend(img)};hd(img,data.poster)}
       if(data.rating)line('★ '+data.rating.toFixed(1)+' / 10 · TMDB');
       if(data.cast.length)line(data.cast.join(' · '));
+      if(!window.saveMedia&&data.portraits?.length){
+        const strip=document.createElement('div');strip.className='castStrip';
+        for(const person of data.portraits){
+          const face=new Image();face.alt=face.title=person.name;face.loading='lazy';face.src=person.url;face.onerror=()=>face.remove();strip.append(face);
+        }
+        section.append(strip);
+      }
       if(data.overview)line(data.overview);
       if(data.trailer){
         document.querySelector('#content .banner a[href*="youtube.com/results"]')?.remove();
@@ -70,7 +141,7 @@ const experience=(()=>{
       }
       for(const review of data.reviews){
         const d=document.createElement('details'),s=document.createElement('summary');
-        s.textContent='Review · '+review.author;d.append(s,review.text);section.append(d);
+        s.textContent='TMDB review · '+review.author;d.append(s,review.text);section.append(d);
       }
       section.append(link('Movie details on TMDB ↗',data.source));
       line('This product uses the TMDB API but is not endorsed or certified by TMDB.');
@@ -90,7 +161,7 @@ const experience=(()=>{
     for(const item of rows){
       const card=document.createElement('article');
       if(item.poster){
-        const img=new Image();img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.src=item.poster;
+        const img=new Image();img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';hd(img,item.poster);
         img.onerror=()=>img.remove();card.append(img);
       }
       const p=document.createElement('p');

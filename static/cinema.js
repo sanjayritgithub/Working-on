@@ -32,13 +32,13 @@
   el('bestAngle').onclick=()=>{
     const budget=el('maxCost').valueAsNumber||Infinity;
     const options=Object.keys(e.seats).filter(id=>!busy.has(id)&&!e.seats[id].limited&&
-      !e.seats[id].access&&e.seats[id].price<=budget)
+      !world.sightline(id).blocked&&!e.seats[id].access&&window.v5Price(e.seats[id].price)<=budget)
       .map(id=>({id,...world.sightline(id)})).sort((a,b)=>b.score-a.score||a.angle-b.angle);
     if(!options.length)return notify('No clear-view seats in this budget.');
     inspectSeat(options[0].id);
     hero.scrollIntoView({block:'center'});
   };
-  let lastEvent;
+  let lastEvent,lastRate;
   function line(label,price){
     const row=document.createElement('div'),cost=document.createElement('b');
     cost.textContent=money(price); row.append(label,cost);
@@ -50,7 +50,7 @@
     const candidate=adjacent(e,busy,Number(el('party').value),el('groupBudget').valueAsNumber||Infinity);
     button.disabled=!candidate;
     button.textContent=candidate?'Select recommended · '+candidate.join(', ')+' · '+
-      money(candidate.reduce((sum,id)=>sum+e.seats[id].price,0)):'No matching group';
+      money(candidate.reduce((sum,id)=>sum+window.v5Price(e.seats[id].price),0)):'No matching group';
   }
   el('preference').onchange=()=>{
     const count={couple:2,family:4,accessible:1}[el('preference').value];
@@ -66,11 +66,12 @@
     const seated=[1,2].includes(e.model);
     hero.classList.toggle('numbered',seated);
     if(!viewing) tools(false);
-    if(lastEvent!==e){
-      lastEvent=e;
-      el('bill').open=false;
+    const rate=[window.v5Price(0),window.v5Price(100)].join('/');
+    if(lastEvent!==e||lastRate!==rate){
+      if(lastEvent!==e)el('bill').open=false;
+      lastEvent=e;lastRate=rate;
       const tiers=new Map();
-      if(seated)for(const seat of Object.values(e.seats))tiers.set(seat.tier,seat.price);
+      if(seated)for(const seat of Object.values(e.seats))tiers.set(seat.tier,window.v5Price(seat.price));
       el('priceKey').replaceChildren(...Array.from(tiers,([tier,price])=>{
         const tag=document.createElement('span');
         tag.dataset.tier=tier;tag.textContent=tier+' '+money(price);return tag;
@@ -79,7 +80,7 @@
     const rows=[],limits=[];
     if(seated)for(const id of picks){
       const seat=e.seats[id];if(!seat)continue;
-      if(seat.limited)limits.push(id);
+      if(seat.limited||world?.sightline(id)?.blocked)limits.push(id);
       rows.push(line(id+' · '+seat.tier,window.v5Price(seat.price)));
     }
     if(e.model===0&&zone&&e.seats[zone])rows.push(line(zone+' × '+qty,window.v5Price(e.seats[zone].price)*qty));

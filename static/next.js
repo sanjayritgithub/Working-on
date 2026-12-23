@@ -53,5 +53,5 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch
 async function openPhoto(){
  const id=e.model?focusId:zone;
  if(!id)return notify('Preview a position first');
- (await import('./photo.js')).photo(e.venue,id);
+ (await import('./photo.js')).photo(e.venue,id,e.city);
 }

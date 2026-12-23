@@ -30,6 +30,7 @@ def start(db):
                     for show in {s for _,(s,_) in clients}:
                         states[show]=tuple((r[0],r[1]) for r in c.execute("""select seat,state from tickets where show=? and
                           (state in ('paid','used','refunding') or (state='held' and until>?)) order by seat""",(show,time.time())))
+                        states[show]+=tuple((r[0],r[1]) for r in c.execute("select seat,expires from previews where show=? and expires>? order by seat",(show,time.time())))
             except Exception:
                 print('Seat feed retrying database',flush=True)
                 continue

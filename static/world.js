@@ -19,7 +19,7 @@ const renderer = new T.WebGLRenderer({
 });
 
 renderer.setPixelRatio(
-  Math.min(window.devicePixelRatio || 1, 1.5)
+  Math.min(window.devicePixelRatio || 1, innerWidth<760?1:1.5)
 );
 
 renderer.outputColorSpace = T.SRGBColorSpace;
@@ -422,7 +422,15 @@ function cushion(
    ========================================================== */
 
 let survey={};
+const seatPoints=new WeakMap();
+const viewCache=new Map();
+let blockers=[],audienceBoxes=[];
+document.getElementById('crowd').addEventListener('change',()=>{
+  viewCache.clear();
+  if(e?.model===1)window.updateCinema?.();
+});
 function pos(seat) {
+  if(seatPoints.has(seat))return v(...seatPoints.get(seat));
 
   const r = seat.r;
 
@@ -2671,7 +2679,10 @@ function createSeating() {
   if (e.model === 1) {
 
     recliners();
-    lounge(scene,ids.filter(id=>!e.seats[id].access).map(id=>pos(e.seats[id])),animate);
+    const points=ids.filter(id=>!e.seats[id].access).map(id=>pos(e.seats[id]));
+    audienceBoxes=points.filter((_,i)=>i%7===2||i%11===4).map(p=>
+      new T.Box3().setFromCenterAndSize(p.clone().add(v(0,1.18,-.075)),v(.218,.27,.23)));
+    lounge(scene,points,animate);
 
   }
 
@@ -3804,6 +3815,12 @@ export function build(event) {
   e = event;
   survey=event.model===1?(event.survey||{}):{};
 
+  viewCache.clear();audienceBoxes=[];
+  for(const [id,seat] of Object.entries(e.seats)){
+    seatPoints.delete(seat);
+    if(survey.positions?.[id])seatPoints.set(seat,survey.positions[id]);
+  }
+  blockers=(survey.obstacles||[]).map(([x,y,z,w,h,d])=>new T.Box3().setFromCenterAndSize(v(x,y,z),v(w,h,d)));
   current = null;
 
   room = null;
@@ -3987,6 +4004,7 @@ export function build(event) {
   } else {
 
     createSeating();
+    for(const [x,y,z,w,h,d] of survey.obstacles||[])box(x,y,z,w,h,d,'#393540');
 
     // Theatre curtains.
 
@@ -5133,13 +5151,25 @@ function cinemaRows() {
 
 export function sightline(id) {
   if(!e?.seats[id] || !e.model)return null;
+  if(viewCache.has(id))return viewCache.get(id);
   const eye=eyePos(id),screen=screenInfo();
+  let hits=0;
+  const boxes=document.getElementById('crowd').checked?blockers.concat(audienceBoxes.filter(b=>b.distanceToPoint(eye)>.65)):blockers;
+  if(boxes.length){
+    const ray=new T.Ray(),hit=new T.Vector3();
+    for(let j=0;j<5;j++)for(let k=0;k<9;k++){
+      const end=v((k-4)*screen.width/9,1+(j+.5)*screen.height/5,screen.z);
+      ray.set(eye,end.clone().sub(eye).normalize());
+      if(boxes.some(b=>ray.intersectBox(b,hit)&&eye.distanceToSquared(hit)<eye.distanceToSquared(end)))hits++;
+    }
+  }
   const depth=Math.max(.1,eye.z-screen.z);
   const distance=eye.distanceTo(v(0,1+screen.height/2,screen.z));
   const angle=Math.atan2(Math.abs(eye.x),depth)*180/Math.PI;
   const span=2*Math.atan(screen.width/(2*distance))*180/Math.PI;
-  const score=clamp(Math.round(100-angle*1.15-Math.abs(span-48)*.86-(e.seats[id].limited?35:0)),0,100);
-  return {angle:Math.round(angle),distance:distance.toFixed(1),score};
+  const score=clamp(Math.round(100-hits*100/45-angle*1.15-Math.abs(span-48)*.86-(e.seats[id].limited?35:0)),0,100);
+  const result={angle:Math.round(angle),distance:distance.toFixed(1),score,blocked:hits>0,blockedRays:hits};
+  viewCache.set(id,result);return result;
 }
 
 export function snapshot(id) {

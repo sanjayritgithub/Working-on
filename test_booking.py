@@ -94,7 +94,7 @@ class Standing(unittest.TestCase):
         before=request('state').json['remaining']['Fan pit']
         b=request('hold',zone='Fan pit',quantity=3).json['batch']
         self.assertEqual(request('state').json['remaining']['Fan pit'],before-3)
-        self.assertEqual(request('hold',zone='Silver',quantity=4).status_code,409)
+        self.assertEqual(request('hold',zone='Silver',quantity=18).status_code,409)
         request('release',batch=b)
         self.assertEqual(request('state').json['remaining']['Fan pit'],before)
     def test_final_pass(self):

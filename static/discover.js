@@ -68,6 +68,10 @@ function book(id) {
 }
 function admitted(id) {
   showcase.remember(id);
+  if(showsById.get(id).arenaDemo&&showsById.get(id).kind==='Concert'&&showsById.get(id).model===0){
+    location.href='/static/arena.html?id='+id;
+    return;
+  }
   if (showsById.get(id).model >= 3) {
     location.href = "/static/stadium.html?id=" + id;
     return;
@@ -81,7 +85,7 @@ function admitted(id) {
   el("browse").hidden = true;
   el("booking").hidden = false;
   el("modes").hidden = false;
-  seatMode(!!world);
+  seatMode(!!world && !el("lite7").checked);
   if (e.model) buildMap();
   else buildZones();
   draw();
@@ -175,6 +179,18 @@ async function init() {
   if (openPanel) openPanel();
   if (openPanel || params.has("cat")) history.replaceState(null,"","/");
   try {
+    const lite=el('lite7');
+    lite.checked=localStorage.svLite7==='1'||(localStorage.svLite7==null&&!!navigator.connection?.saveData);
+    lite.onchange=async()=>{
+      localStorage.svLite7=lite.checked?'1':'0';
+      if(lite.checked){seatMode(false);return}
+      try{
+        if(!world){world=await import('./world.js');world.build(e)}
+        seatMode(true);
+      }catch{notify('3D unavailable. Continue in 2D.')}
+    };
+    el('three').onclick=()=>{lite.checked=false;lite.onchange()};
+    if(!lite.checked){
     world = await import("./world.js");
 
     if (e.model < 3 && document.body.classList.contains("book")) {
@@ -196,6 +212,7 @@ async function init() {
     }
 
     draw();
+    }
   } catch (err) {
     console.warn(err);
     world = null;
@@ -208,6 +225,6 @@ async function init() {
   }
   setInterval(clock, 500);
   setInterval(() => {
-    if (!document.hidden && !dlg.open) refresh();
+    if (!document.hidden && !dlg.open && document.body.classList.contains("book")) refresh().catch(()=>{});
   }, 4000);
 }

@@ -25,8 +25,12 @@ def run():
                 page.locator('.hall button').nth(0 if width==1280 else 1).click()
                 page.wait_for_selector('#map button[data-id="F5"]')
                 page.locator('#map button[data-id="F5"]').click()
-                page.wait_for_selector('#peek img')
+                page.wait_for_selector('#peek strong')
+                page.wait_for_function("document.getElementById('protection').textContent.includes('Protected')")
                 assert 'F5' in page.locator('#peek').inner_text()
+                page.evaluate("document.querySelector('#bar').scrollIntoView({block:'end'})")
+                assert page.evaluate("document.querySelector('#scene canvas').getBoundingClientRect().bottom>0")
+                assert page.evaluate('document.body.scrollWidth')<=width
                 page.select_option('#drinks','1')
                 page.locator('#reserve').click()
                 page.wait_for_selector('#total:not(:empty)')
@@ -38,6 +42,18 @@ def run():
                 print(width,'PASS search, 3D seat, juice, demo checkout, QR',flush=True)
                 page.close()
                 # Use a different showtime for each simulated customer.
+            game=next(x for x in app.events if x['model']>=3)
+            page=browser.new_page(viewport={'width':390,'height':820})
+            errors=[]
+            page.on('pageerror',lambda exc:errors.append(str(exc)))
+            page.goto('http://127.0.0.1:'+str(server.effective_port)+'/static/stadium.html?id='+str(game['id']))
+            page.set_default_timeout(50000)
+            page.click('#add')
+            page.wait_for_function("document.getElementById('lease7').textContent.includes('Protected')")
+            page.click('#hold')
+            page.wait_for_selector('#total:not(:empty)')
+            assert not errors,errors
+            print('Stadium protection and checkout PASS')
         finally:
             browser.close()
             server.close()

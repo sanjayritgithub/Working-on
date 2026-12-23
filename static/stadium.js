@@ -20,7 +20,7 @@ const $ = (id) => document.getElementById(id),
   cam = new T.PerspectiveCamera(49, 1, 0.1, 800),
   v = (...a) => new T.Vector3(...a);
 host.append(ren.domElement);
-ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+ren.setPixelRatio(Math.min(devicePixelRatio, innerWidth<760?1:1.5));
 let chairBack,
   chairMesh,
   closeView = false,
@@ -32,15 +32,22 @@ let roof = [],
   roofGoal = 0,
   tour = false,
   crowd = null;
-let flat = !!ren.fallback,
+let flat = !!ren.fallback||localStorage.svLite7==="1",
   day = false,
   az = 0,
   paidSeats = new Set(), tempSeats = new Set(), held = new Set(),
   cart = [];
 const show = Number(new URLSearchParams(location.search).get("id"));
 const fixture = await (await fetch("/fixture/" + show)).json();
-const stadiumPricing=(await (await fetch("/discover/options")).json()).pricing;
-const venue=(await (await fetch("/static/venues.json")).json())[fixture.venue] || {};
+let stadiumPricing=(await (await fetch("/discover/options")).json()).pricing;
+const inventory=fixture.prices;
+const seatsOutside=new Set();
+for(let t=0;t<3;t++)for(let i=0;i<16;i++)for(let j=0;j<8;j++)for(let k=0;k<12;k++){
+  const key=seatKey(t,i,j,k);
+  if(!Object.hasOwn(inventory,key)){held.add(key);seatsOutside.add(key)}
+}
+let discount7=0, pending7=false, key7='',timer7,clock7,chain7=Promise.resolve(),sequence7=0,ready7=false;
+const venue=fixture.geometry || (await (await fetch("/static/venues.json")).json())[fixture.venue] || {};
 let s,
   sport = fixture.model - 3,
   tier = 0,
@@ -351,6 +358,7 @@ function build() {
             m = new T.Matrix4()
               .makeRotationY(Math.PI / 2 - a)
               .scale(v(width / 14, 1, 1));
+          if(seatsOutside.has(seatKey(t,i,j,k)))m.makeScale(0,0,0);
           chairs.setMatrixAt(idx, m.setPosition(p.x, p.y - 0.12, p.z));
           chairBack.setMatrixAt(
             idx,
@@ -590,7 +598,7 @@ function camera() {
   $("quickAdd").textContent =
     (cart.includes(seatKey()) ? "Remove " : "Add ") + seatKey();
   $("quickAdd").disabled = held.has(seatKey());
-  $("quickHold").disabled = !cart.length;
+  $("quickHold").disabled = !cart.length||pending7||!ready7;
   for (let id of ["eye", "closeup", "wide", "reverse", "intent"])
     $(id).disabled = flat;
   if (pov && az) {
@@ -685,7 +693,7 @@ function update() {
     String.fromCharCode(65 + r) +
     (n + 1) +
     "  ·  ₹" +
-    ([2400, 1600, 800][tier] + (sector % 8 === 0 ? 400 : 0)).toLocaleString(
+    cost(seatKey()).toLocaleString(
       "en-IN",
     );
   tabs(
@@ -770,13 +778,40 @@ function seatKey(t = tier, i = sector, j = r, k = n) {
   return 100 * (t + 1) + i + 1 + "-" + String.fromCharCode(65 + j) + (k + 1);
 }
 function cost(key) {
-  const section = parseInt(key);
-  return (
-    stadiumPricing.fee+stadiumPricing.tax+[2400, 1600, 800][Math.floor(section / 100) - 1] +
-    (((section % 100) - 1) % 8 === 0 ? 400 : 0)
-  );
+  return Object.hasOwn(inventory,key)?Math.floor(inventory[key]*(100-discount7)/100)+stadiumPricing.fee+stadiumPricing.tax:0;
+}
+function protect7(){
+  const seats=[...cart],key=seats.join(',');
+  if(key===key7||pending7)return;
+  key7=key;
+  clearTimeout(timer7);clearInterval(clock7);
+  const status=$('lease7');
+  status.textContent=key?'Checking availability…':'';
+  timer7=setTimeout(()=>{
+    chain7=chain7.then(async()=>{
+      if(key!==key7||pending7)return;
+      const start=Date.now();
+      try{
+        const result=await api('preview',{seats});
+        if(!key||key!==key7)return;
+        clearInterval(clock7);
+        const tick=()=>{
+          const left=Math.ceil((start+result.seconds*1000-Date.now())/1000);
+          status.textContent=left>0?'Protected · '+left+'s':'Protection ended. Hold to recheck seats.';
+          if(left<=0)clearInterval(clock7);
+        };
+        clock7=setInterval(tick,1000);tick();
+      }catch{
+        if(key!==key7)return;
+        status.textContent='Selection unprotected. Hold to confirm.';
+        await sync().catch(()=>{});
+      }
+    });
+  },180);
 }
 function mark() {
+  protect7();
+  $('price').textContent=seatsOutside.has(seatKey())?'Not offered':seatKey()+' · ₹'+cost(seatKey());
   Array.from($("seats").children).forEach((b, k) => {
     const key = seatKey(tier, sector, r, k);
     b.disabled = held.has(key);
@@ -798,9 +833,9 @@ function mark() {
         ($("snack").checked ? 220 : 0)
       ).toLocaleString("en-IN")
     : "No seats added";
-  $("hold").disabled = !cart.length;
+  $("hold").disabled = !cart.length||pending7||!ready7;
   summary();
-  $("quickHold").disabled = !cart.length;
+  $("quickHold").disabled = !cart.length||pending7||!ready7;
   $("cartList").replaceChildren(
     ...cart.map((key) => {
       const b = document.createElement("button");
@@ -831,8 +866,8 @@ $("night").onclick = () => {
 $("add").onclick = () => {
   let k = seatKey();
   if (cart.includes(k)) cart = cart.filter((x) => x !== k);
-  else if (cart.length < 6) cart.push(k);
-  else return ($("msg").textContent = "Maximum six seats");
+  else if (cart.length < 20) cart.push(k);
+  else return ($("msg").textContent = "Maximum 20 seats");
   update();
 };
 function view(mode) {
@@ -909,9 +944,9 @@ function chooseSeat(t,i,j,k){
     return;
   }
   if (tapAdds && !cart.includes(key)) {
-    if (cart.length >= 6) {
+    if (cart.length >= 20) {
       $("status").textContent =
-        "Six seats selected. Remove one or use Preview only.";
+        "Twenty seats selected. Remove one or use Preview only.";
       return;
     }
   
@@ -983,11 +1018,23 @@ import("./feed.js");
 
 async function sync() {
 
+  if(pending7)return;
+  const seq=++sequence7;
   const data = await api("state");
-  const changed = JSON.stringify([[...held],[...paidSeats],[...tempSeats]]) !== JSON.stringify([data.busy,data.booked,data.held]);
+  if(seq!==sequence7||pending7)return;
+  ready7=true;
+  discount7=data.automatic||0;
+  stadiumPricing=data.pricing;
+  const changed = JSON.stringify([[...held].filter(k=>!seatsOutside.has(k)),[...paidSeats],[...tempSeats]]) !== JSON.stringify([data.busy,data.booked,data.held]);
   paidSeats = new Set(data.booked);
   tempSeats = new Set(data.held);
-  held = new Set(data.busy);
+  held = new Set([...seatsOutside,...data.busy]);
+  const removed=cart.filter(k=>held.has(k));
+  if(removed.length){
+    $('notice7').textContent='Unavailable · '+removed.join(', ')+'. Review alternatives below.';
+    $('party').value=String(cart.length);
+    suggest();
+  }
   cart = cart.filter((k) => !held.has(k));
   if (changed) {
     if (!flat) build();
@@ -996,24 +1043,28 @@ async function sync() {
   } else mark();
 }
 $("hold").onclick = async () => {
-  $("hold").disabled = true;
+  if(pending7||!cart.length||!ready7)return;
+  pending7=true;
+  ++sequence7;
+  $("hold").disabled = $("quickHold").disabled = true;
   try {
     sessionStorage.partySize=$("friends").value==="1"?2:$("friends").value;
     const reservation=await api("hold", {
-      seats: cart,
+      seats: cart,quote:cart.reduce((total,key)=>total+cost(key),0),
       parking: $("parking").checked,
       snack: $("snack").checked, drinks:+$("juice").value,
     });
     try{localStorage.svResume=JSON.stringify({show,batch:reservation.batch})}catch{}
     location.assign("/static/checkout.html?show="+show+"&batch="+encodeURIComponent(reservation.batch));
   } catch (err) {
-    $("msg").textContent = err.message;
-    await sync();
+    pending7=false;
+    $("notice7").textContent = err.message||'Check your connection and My tickets before retrying.';
+    await sync().catch(()=>mark());
   }
 };
 setInterval(() => {
   if (!document.hidden) {
-    sync();
+    sync().catch(()=>{$("notice7").textContent="Reconnecting to availability…"});
     api("queue").then((d) => {
       $("msg").textContent = d.position ? "Queue position " + d.position : "";
     });
@@ -1080,7 +1131,7 @@ function setup(){
  $('steps').insertAdjacentHTML('afterend','<label><input id="autoEye" type="checkbox"> Open 0.5× after each pick</label>');
  $('guide').insertAdjacentHTML('afterend','<div id="metrics"></div><details open><summary id="routeLabel"></summary><div id="route"></div></details><div id="compare"></div>');
  $('section').insertAdjacentHTML('beforebegin',`<div class="finder">
- <label><span id="partyLabel"></span><select id="party"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+ <label><span id="partyLabel"></span><select id="party"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option></select></label>
  <label><span id="budgetLabel"></span><input type="number" min="1" value="5000" id="budget"></label>
  <label><input type="checkbox" id="access"><span id="accessibleLabel"></span></label>
  <button id="findGroup"></button><output id="match"></output></div>`);
@@ -1103,8 +1154,16 @@ function summary(){
  $('metrics').textContent=key+' · ₹'+cost(key)+' · '+distance+' m to centre · '+tr(restricted(tier,r,n)?'warning':'clear')+(stepFree(tier,r)?' · ♿ Step-free demo':'');
  const gate=venue.gates?.[Math.floor(sector/2)]??(1+Math.floor(sector/2));
  $('route').textContent='Gate '+gate+' → '+sides[Math.floor(((sector+2)%16)/4)]+' → '+(stepFree(tier,r)?'ramp':'level '+(tier+1))+' → '+key+' · Illustrative only';
+ if(venue.entrances?.[gate]){
+    const a=document.createElement('a');
+    a.textContent='Directions to gate '+gate+' ↗';
+    a.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(venue.entrances[gate].join(','));
+    a.target='_blank';a.rel='noopener noreferrer';a.style.color='#65e4bd';
+    $('route').append(document.createElement('br'),a);
+ }
  for(const [i,b] of [...$('seats').children].entries()){
   const code=seatKey(tier,sector,r,i);
+  b.hidden=seatsOutside.has(code);
   b.textContent=code.split('-')[1]+(restricted(tier,r,i)?' ⚠':'')+' ₹'+cost(code);
   if(held.has(code))b.textContent=code.split('-')[1]+' · '+(paidSeats.has(code)?'Booked':tempSeats.has(code)?'Held':'Unavailable');
   b.style.color=paidSeats.has(code)?'#ff7792':tempSeats.has(code)?'#ffbb62':'';
@@ -1119,7 +1178,7 @@ function summary(){
  $('shares').textContent=cart.length?Array.from({length:people},(_,i)=>'₹'+(Math.floor(total/people)+(i<total%people?1:0))).join(' + '):'';
 }
 function suggest(){
- const count=+$('party').value,budget=+$('budget').value;
+ const count=+$('party').value,budget=+$('budget').value||Infinity;
  let best=null;
  for(let t=0;t<3;t++)for(let i=0;i<16;i++)for(let j=0;j<8;j++){
   if($('access').checked&&!stepFree(t,j))continue;
@@ -1131,12 +1190,23 @@ function suggest(){
    if(!best||score<best.score)best={score,keys,total,t,i,j,k};
   }
  }
+ if(!best&&count>12){
+   const width=Math.ceil(count/2);
+   for(let t=0;t<3;t++)for(let i=0;i<16;i++)for(let j=0;j<7;j++)for(let k=0;k<=12-width;k++){
+     if($('access').checked&&(!stepFree(t,j)||!stepFree(t,j+1)))continue;
+     const keys=Array.from({length:count},(_,x)=>seatKey(t,i,j+Math.floor(x/width),k+x%width));
+     if(keys.some((a,x)=>held.has(a)||restricted(t,j+Math.floor(x/width),k+x%width,i)))continue;
+     const total=fee()+keys.reduce((v,id)=>v+cost(id),0);
+     const score=seat(i,j,k+(width-1)/2,t).length();
+     if(total<=budget&&(!best||score<best.score))best={keys,total,score,t,i,j,k};
+   }
+ }
  const out=$('match');
- if(!best){out.textContent='No adjacent group in budget.';return}
+ if(!best){out.textContent=count>12?'Choose seats across multiple rows for groups over 12.':'No adjacent group in budget.';return}
  out.textContent=best.keys.join(', ')+' · ₹'+best.total;
  const apply=document.createElement('button'); apply.textContent='Use these seats instead';
  apply.onclick=()=>{
-  if(best.keys.some(x=>held.has(x))||best.total>+$('budget').value||best.total!==fee()+best.keys.reduce((a,x)=>a+cost(x),0))return suggest();
+  if(best.keys.some(x=>held.has(x))||best.total>(+$('budget').value||Infinity)||best.total!==fee()+best.keys.reduce((a,x)=>a+cost(x),0))return suggest();
   ({t:tier,i:sector,j:r,k:n,keys:cart}=best);
   closeView=true;pov=false;zoom=1;update();out.textContent='';
  };
@@ -1244,6 +1314,7 @@ if (intro) {
 }
 
 
+$('photo7').onclick=async()=>{(await import('./photo.js')).photo(fixture.venue,seatKey(),fixture.city)};
 window.onresize = () => {
   resize();
   camera();

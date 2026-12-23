@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SeatVerse · Concert arena</title><link rel="stylesheet" href="arena.css"></head>
+<body>
+<header><a href="/" aria-label="Back to events">‹</a><div><b id="title">Concert arena</b><small id="venue">Loading show…</small></div><strong>Seat<span>Verse</span></strong></header>
+<main>
+<section id="viewer" aria-label="Interactive concert preview">
+<div id="scene"></div>
+<div id="mode">Arena overview</div><button id="expand" title="Full screen" aria-label="Full screen">⛶</button>
+<div id="tooltip" hidden></div>
+<div id="tools"><button id="overview">Arena</button><button id="section">Section</button><button id="view">Seat view</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+<small id="guide">Drag to rotate · Select a lit section</small>
+</section>
+<aside>
+<div class="switch"><button id="chairs" class="active">Reserved seats</button><button id="floor">Standing floor</button></div>
+<div class="line"><button id="prev" aria-label="Previous section">‹</button><select id="block" aria-label="Section"></select><button id="next" aria-label="Next section">›</button></div>
+<div id="meta"></div>
+<div id="rows"><div class="line"><label for="row">Row</label><select id="row"></select><button id="pair">Find a pair</button></div><div id="seats"></div><small>Choose a seat to see the stage. Tap again to remove.</small></div>
+<div id="quantity" hidden><div class="line"><button id="less">−</button><b id="count">1 pass</b><button id="more">+</button></div><small>Standing area · Representative view</small></div>
+<div id="selection"></div>
+<details><summary>Food, parking & offers</summary><label><input id="snack" type="checkbox"> Snack box · ₹220</label><label><input id="parking" type="checkbox"> Parking · ₹150</label><label>Juice · ₹80 <input type="number" id="juice" value="0" min="0" max="6"></label><input id="promo" placeholder="Offer code" aria-label="Offer code"></details>
+<small>Illustrative concert layout · Simulated audience</small>
+<footer><div id="message" role="status"></div><div class="line"><b id="total">₹0</b><button id="hold" disabled>Hold & review →</button></div></footer>
+</aside></main>
+<script type="module" src="arena.js"></script></body></html>

@@ -1,9 +1,9 @@
 const ui=id=>document.getElementById(id), params=new URLSearchParams(location.search);
 const show=Number(params.get('show')),batch=params.get('batch'),money=n=>'₹'+n.toLocaleString('en-IN');
-let stage=0;
+let stage=0, monitorUntil=Date.now()+180000;
 let locked=false,gateway=false,deadline=0,waiting=false,pending;
-async function post(path){
- const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({show,batch})});
+async function post(path,extra={}){
+ const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({show,batch,...extra})});
  const result=await response.json().catch(()=>({}));
  if(!response.ok)throw Error(result.error||'Booking unavailable. Check My tickets.');
  return result;
@@ -31,7 +31,22 @@ async function sync(){
  ui('release').hidden=!active||stage!==0;
  ui('back').hidden=!active||stage!==1||waiting;
  ui('methods').hidden=ui('pay').hidden=!active||stage!==1;
- ui('split').hidden=gateway||!active||stage!==0;
+ const parts=s.siblings||[];
+ ui('split').hidden=gateway||!active||stage!==0||parts.length>0;
+ ui('separate7').hidden=!active||stage!==0||rows.length<2||parts.length>0;
+ const group=ui('parts7');
+ group.hidden=!parts.length;
+ if(parts.length){
+   group.replaceChildren('Separate payments · select a ticket on this device');
+   for(const item of s.mine.filter(t=>parts.includes(t.batch))){
+     const link=document.createElement('a');
+     link.href='/static/checkout.html?show='+show+'&batch='+encodeURIComponent(item.batch);
+     link.textContent=item.seat+' · '+money(item.price)+' · '+item.state;
+     link.style.cssText='display:block;padding:12px;margin:6px 0;border-radius:10px;background:#222532';
+     if(item.batch===batch)link.setAttribute('aria-current','page');
+     group.append(link);
+   }
+ }
  ui('methods').textContent=gateway?'Razorpay will show available methods, including eligible UPI, cards and net banking.':'Demo checkout. No funds will be transferred.';
  document.querySelectorAll('#flow span').forEach((node,i)=>{
    node.className=i<stage?'done':i===stage?'current':'';
@@ -45,6 +60,27 @@ async function sync(){
   const line=document.createElement('p'),amount=document.createElement('b');
   amount.textContent=money(t.price);line.append(t.seat,amount);
   if(t.state==='paid'){
+   if(!gateway&&!t.service_fee&&!t.saved&&!t.seat.includes(' + ')){
+     const upgrade=document.createElement('button');
+     upgrade.textContent='Check demo upgrades';
+     upgrade.onclick=async()=>{
+       try{
+         const {options}=await post('/api/upgrade',{token:t.token});
+         if(!options.length){upgrade.textContent='No upgrades available';return}
+         const select=document.createElement('select');
+         select.setAttribute('aria-label','Upgrade seat');
+         for(const [diff,id] of options)select.add(new Option(id+' · +'+money(diff),id));
+         const apply=document.createElement('button');apply.textContent='Simulate upgrade';
+         apply.onclick=async()=>{
+           const [difference,seat]=options[select.selectedIndex];
+           if(!confirm('Replace '+t.seat+' with '+seat+' for '+money(difference)+' extra in demo mode? Your current QR will expire.'))return;
+           try{await post('/api/upgrade',{token:t.token,difference,seat});await refresh()}catch(err){error(err)}
+         };
+         upgrade.replaceWith(select,apply);
+       }catch(err){error(err)}
+     };
+     line.append(upgrade);
+   }
    const qr=document.createElement('img');
    qr.src='/qr/'+encodeURIComponent(t.token);qr.alt='Entry QR for '+t.seat;
    const notice=document.createElement('button');notice.textContent='Send confirmation & reminder';
@@ -66,6 +102,11 @@ async function sync(){
  }
  ui('total').textContent=rows.length?'Booking total '+money(rows.reduce((n,t)=>n+t.price,0)):'';
  if(!active){waiting=false;ui('note').textContent=rows.some(t=>t.state==='paid')?'Keep your QR private. Present one code per guest at entry.':'Check My tickets for details.'}
+ if(s.refunds?.length){
+   ui('note').textContent=s.refunds.map(r=>(r.late?'Late payment refund ':'Refund ')+money(r.amount/100)+' · '+r.status).join(' / ');
+ }else if(gateway&&!rows.length){
+   ui('note').textContent='No active tickets. If charged, check payment status before trying again.';
+ }
  clock();
 }
 function refresh(){return pending??=sync().finally(()=>pending=null)}
@@ -88,6 +129,11 @@ async function act(release){
   });
  }catch(err){error(err)}finally{locked=false;await refresh().catch(error);clock()}
 }
+ui('separate7').onclick=async()=>{
+ if(locked||waiting||!confirm('Separate this booking into individual payments on this device? Each seat confirms separately. Extras stay with the first ticket. Unpaid seats expire on the original timer. This cannot be undone.'))return;
+ locked=true;clock();
+ try{await post('/api/separate');await refresh()}catch(err){error(err)}finally{locked=false;clock()}
+};
 ui('proceed').onclick=()=>{if(!locked){stage=1;refresh().catch(error)}};
 ui('back').onclick=()=>{if(!locked&&!waiting){stage=0;refresh().catch(error)}};
 ui('pay').onclick=()=>{if(stage===1)act(false)};
@@ -95,9 +141,11 @@ ui('release').onclick=()=>act(true);
 fetch('/events').then(r=>r.json()).then(({events})=>{
  const x=events.find(t=>t.id===show);if(x){ui('title').textContent=x.title;ui('venue').textContent=x.venue+' · '+x.when;ui('venue').append(' · ',experience.directions(x))}
 }).catch(error);
+window.addEventListener('online',()=>refresh().catch(error));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh().catch(error)});
 refresh().catch(error);
 setInterval(clock,500);
-setInterval(()=>{if(!locked&&!document.hidden&&(deadline||waiting))refresh().catch(error)},3500);
+setInterval(()=>{if(!locked&&!document.hidden&&(deadline||waiting||(gateway&&Date.now()<monitorUntil)))refresh().catch(error)},3500);
 async function shareTicket(url){
  try{
   const r=await fetch(url);

@@ -25,6 +25,7 @@ def settle(c,p):
     b=order['batch']
     seats=c.execute('select state,until from tickets where batch=?',(b,)).fetchall()
     if order['pid'] or not seats or any(r['state']!='held' or r['until']<=time.time() for r in seats):
+        c.execute('insert into late_captures(batch,pid) values(?,?) on conflict do nothing',(b,pid))
         queue(c,pid,order['amount'],'late-'+pid,None)
         return
     c.execute("update tickets set state='paid' where batch=?",(b,))
@@ -71,6 +72,7 @@ def register_commerce(app,tx,events):
     if gateway() and (not os.getenv('RZP_ID','').startswith('rzp_live_' if live() else 'rzp_test_') or not os.getenv('RZP_SECRET') or not os.getenv('RZP_WEBHOOK')):raise RuntimeError('Configure matching Razorpay credentials')
     with tx() as c:
         c.executescript("""
+        create table if not exists late_captures(batch text,pid text primary key);
         create table if not exists orders(batch text primary key,oid text unique,amount integer,pid text unique,created real,checked real);
         create table if not exists refunds(ref text primary key,pid text,amount integer,token text,status text,retry real);
         create table if not exists gifted(token text primary key);
@@ -124,7 +126,7 @@ def register_commerce(app,tx,events):
                 if not session.get('contact'):return dict(error="Sign in before booking to transfer tickets"),403
                 target=run('select uid from users where contact=?',(str(d.get('contact','')).strip().lower(),)).fetchone()
                 if not target or target[0]==session['uid']:return dict(error='Choose another registered account'),400
-                if run("select count(*) from tickets where owner=? and show=? and state in ('held','paid','used')",(target[0],t['show'])).fetchone()[0]>=6:abort(409)
+                if run("select count(*) from tickets where owner=? and show=? and state in ('held','paid','used')",(target[0],t['show'])).fetchone()[0]>=20:abort(409)
                 new=secrets.token_hex(16)
                 run("update tickets set owner=?,token=? where token=?",(target[0],new,token))
                 run('update v5fees set token=? where token=?',(new,token))

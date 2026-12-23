@@ -1,4 +1,8 @@
 const showcase=(()=>{
+ const language=document.getElementById('language6'),saver=document.getElementById('save6');
+ window.saveMedia=saver.checked=localStorage.svSave==='1'||(localStorage.svSave==null&&!!navigator.connection?.saveData);
+ saver.onchange=()=>{window.saveMedia=saver.checked;localStorage.svSave=+saver.checked;render(true)};
+ language.onchange=()=>render(true);
  // A named hero is always a dedicated wide image. No poster is stretched into a banner.
  const covers=new Map([['Beyond Mars','mars'],['Jasmine Sandlas','live'],['Falcons v Royals','cricket']]);
  const photos=new Map();
@@ -20,7 +24,7 @@ const showcase=(()=>{
    localStorage.svRecent=JSON.stringify([id,...previous].slice(0,20));
  }
  function paint(node,x,wide=false){
-   if(!wide&&x.kind==="Movie")experience.poster(node,x);
+   if(x.kind==="Movie")experience.poster(node,x,wide);
    const file=covers.get(x.title);
    const tile=photos.get(x.title)||photos.get(x.kind);
    const seed=[...x.title].reduce((n,c)=>n+c.codePointAt(0),0);
@@ -64,18 +68,6 @@ const showcase=(()=>{
    box.hidden=false;
    box.innerHTML='<div class="wideArt"></div><div class="featureText"><small></small><h1></h1><p></p><div><button class="mainAction">Book tickets ↗</button><button class="tryView">Preview in 3D</button></div></div><div class="slider"><button aria-label="Previous feature">‹</button><span></span><button aria-label="Next feature">›</button></div>';
    paint(box.querySelector('.wideArt'),x,true);
-   if(x.title==='Beyond Mars'&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&!navigator.connection?.saveData){
-     const video=document.createElement('video');
-     video.src=window.v5Asset('/static/art/teaser6.mp4');video.playsInline=true;video.autoplay=true;video.muted=true;
-     video.className='coverPhoto heroClip';video.onended=()=>video.remove();video.onerror=()=>video.remove();
-     box.querySelector('.wideArt').append(video);
-     const pause=document.createElement('button');pause.textContent='Ⅱ';pause.setAttribute('aria-label','Pause or play teaser');
-     pause.onclick=()=>video.paused?video.play():video.pause();
-     video.onplay=()=>pause.textContent='Ⅱ';video.onpause=()=>pause.textContent='▶';
-     video.onended=()=>{video.remove();pause.remove()};
-     box.querySelector('.slider').prepend(pause);
-     pause.className='clipPause';
-   }
    box.querySelector('small').textContent=x.kind+'   /   '+x.city;
    box.querySelector('h1').textContent=x.title;
    box.querySelector('p').textContent=x.date+'   ·   '+x.venue+'   ·   From '+money(x.base);
@@ -107,6 +99,7 @@ const showcase=(()=>{
      for(const x of list)row.append(nodes.get(x));
    };
    const nodes=new Map();
+   const movieShelf=items.every(item=>item.kind==='Movie');
    sort.onchange=order;
    const update=()=>{
      section.classList.toggle('expanded',expanded);
@@ -123,6 +116,7 @@ const showcase=(()=>{
      const b=document.createElement('button');
      b.className='posterCard';
      b.innerHTML='<div class="poster"><span></span></div><b></b><small></small>';
+     if(movieShelf)b.classList.add('filmCard');
      paint(b.querySelector('.poster'),x);
      b.querySelector('span').textContent=tag?x.kind:money(x.base)+'+';
      b.querySelector('b').textContent=x.title;
@@ -142,13 +136,15 @@ const showcase=(()=>{
    const unique=new Map(),pop=new Map();
    for(const x of events){
      if(x.city!==city)continue;
+     if(language.value&&(x.kind!=='Movie'||x.language!==language.value))continue;
      const key=x.kind+'|'+x.title;
      pop.set(key,(pop.get(key)||0)+(trends[x.id]||0));
      if(term&&!(x.title+' '+x.venue+' '+x.kind).toLowerCase().includes(term))continue;
      if(!unique.has(key)||unique.get(key).base>x.base)unique.set(key,x);
    }
    const pool=[...unique.values()];
-   const items=all||term?pool:pool.filter(x=>x.kind===kinds[filter]);
+   language.hidden=!events.some(x=>x.kind==="Movie"&&x.language);
+   const items=all||term||language.value?pool:pool.filter(x=>x.kind===kinds[filter]);
    const fav=favourites().map(i=>showsById.get(i));
    const history=read().map(i=>showsById.get(i));
    const recent=history.filter(x=>x.city===city);
@@ -163,13 +159,13 @@ const showcase=(()=>{
    el('spotlight').hidden=true;
    el('shelves').replaceChildren();
    el('browse').classList.toggle('searching',!!term);
-   if(term){
+   if(term||language.value){
      shelf(items.length+' results in '+city,items,true,true);
      if(!items.length)el('shelves').textContent='No matches in '+city+'. Try another title or venue.';
      const clear=document.createElement('button');
      clear.className='clearResults';
-     clear.textContent='Clear search';
-     clear.onclick=()=>{el('search').value='';render(true);el('search').focus()};
+     clear.textContent='Clear filters';
+     clear.onclick=()=>{language.value='';el('search').value='';render(true);el('search').focus()};
      el('shelves').prepend(clear);
      return;
    }

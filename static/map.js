@@ -120,7 +120,7 @@ function buildMap() {
       new Option(
         name +
         " · " +
-        money(first.price),
+        money(window.v5Price(first.price)),
         r
       )
     );
@@ -131,13 +131,14 @@ function buildMap() {
     const title =
       first.tier +
       " · " +
-      money(first.price);
+      money(window.v5Price(first.price));
 
     if (title !== previous) {
       const tier =
         document.createElement("div");
 
       tier.className = "tier";
+      tier.dataset.base=first.price;tier.dataset.label=first.tier;
 
       tier.textContent = title;
 
@@ -220,7 +221,7 @@ function buildMap() {
       button.title =
         seat.id +
         " · " +
-        money(seat.price) +
+        money(window.v5Price(seat.price)) +
         (
           seat.access
             ? " accessible"
@@ -245,7 +246,7 @@ function buildMap() {
       price.style.pointerEvents = "none";
 
       price.textContent = money(
-        seat.price
+        window.v5Price(seat.price)
       );
 
 
@@ -362,6 +363,7 @@ function scrollMap(id) {
 ========================================== */
 
 function draw() {
+  syncProtection();
   if (
     typeof studio !== "undefined" &&
     typeof studio.update === "function"
@@ -396,6 +398,14 @@ function draw() {
   }
 
 
+  for(const tier of document.querySelectorAll('#map .tier[data-base]')){
+    tier.textContent=tier.dataset.label+' · '+money(window.v5Price(Number(tier.dataset.base)));
+  }
+  const options=el('row').options;
+  for(const [r,seats] of gridRows()){
+    const option=Array.from(options).find(o=>o.value===String(r));
+    if(option)option.textContent=rowName(r)+' · '+money(window.v5Price(seats[0].price));
+  }
   // Update 3D seat inspector
 
   if (viewing) {
@@ -448,10 +458,10 @@ function draw() {
     button.disabled = booked;
     const label = {booked:"Booked",held:"Held",unavailable:"Unavailable"}[window.getSeatStatus(id)];
     const price = button.querySelector("small");
-    if (price) price.textContent = label || money(e.seats[id].price);
+    if (price) price.textContent = label || money(window.v5Price(e.seats[id].price));
     if (label) button.dataset.status = label;
     else delete button.dataset.status;
-    button.title = [id, label || money(e.seats[id].price),
+    button.title = [id, label || money(window.v5Price(e.seats[id].price)),
       e.seats[id].access ? "Accessible" : "", e.seats[id].limited ? "Side view" : ""].filter(Boolean).join(" · ");
     button.setAttribute("aria-label",button.title);
 
@@ -503,7 +513,7 @@ function draw() {
 
   el("summary").textContent = picks.length
     ? picks.length + (picks.length===1?" seat":" seats") + " · " + money(total)
-    : "Pick up to 6 seats";
+    : "Pick up to 20 seats";
 
   // Enable or disable reservation
 
@@ -540,7 +550,7 @@ function best() {
   if (
     !Number.isInteger(n) ||
     n < 1 ||
-    n > 6
+    n > 20
   ) {
     return;
   }
@@ -662,7 +672,7 @@ function hint(id) {
         " · " +
         seat.tier +
         " · " +
-        money(seat.price) +
+        money(window.v5Price(seat.price)) +
         (
           busy.has(id)
             ? " · Taken"

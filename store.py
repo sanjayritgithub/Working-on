@@ -11,12 +11,18 @@ def rows(cur):
     return lambda vals:Row(zip(keys,vals))
 if URL:
     from psycopg_pool import ConnectionPool
-    pool=ConnectionPool(URL,min_size=1,max_size=20,timeout=10,
+    pool=ConnectionPool(URL,min_size=1,max_size=int(os.getenv("PG_POOL_MAX") or 20),timeout=10,
         kwargs=dict(row_factory=rows,connect_timeout=5))
 class PG:
-    def __init__(self):
+    def __init__(self,show=None):
         self.conn=pool.getconn()
-        try:self.conn.execute("select pg_advisory_xact_lock(871236)")
+        try:
+            if show is None:
+                self.conn.execute("select pg_advisory_xact_lock(871236)")
+            else:
+                # Legacy payment and admin transactions retain exclusive access.
+                self.conn.execute("select pg_advisory_xact_lock_shared(871236)")
+                self.conn.execute("select pg_advisory_xact_lock(%s::bigint)",(-show-1,))
         except Exception:
             self.close()
             raise
@@ -33,13 +39,15 @@ class PG:
             self.execute(s.replace('line(id integer primary key','line(id bigserial primary key').replace('show integer','show bigint').replace(' real',' double precision').replace('digest text','digest bytea'))
     def __getattr__(self,k):return getattr(self.conn,k)
 @contextmanager
-def connect(db,init=False):
-    c=PG() if URL else sqlite3.connect(db,timeout=20,isolation_level=None)
+def connect(db,init=False,show=None):
+    c=PG(show) if URL else sqlite3.connect(db,timeout=20,isolation_level=None)
     try:
         if not URL:
             c.row_factory=sqlite3.Row
             if not init:c.execute('begin immediate')
-        if not init:c.execute("update tickets set state='expired' where state='held' and until<=?",(time.time(),))
+        if not init and show is not None:
+            c.execute("update tickets set state='expired' where show=? and state='held' and until<=?",(show,time.time()))
+        elif not init:c.execute("update tickets set state='expired' where state='held' and until<=?",(time.time(),))
         yield c
         c.commit()
     finally:c.close()
@@ -65,3 +73,12 @@ CONFLICT=sqlite3.IntegrityError
 if URL:
     import psycopg
     CONFLICT=psycopg.errors.UniqueViolation
+
+def already_taken(show,seats):
+    """Cheap rejection only. Every successful hold still requires the locked transaction."""
+    if not URL or not isinstance(seats,list) or not 1<=len(seats)<=20 or not all(isinstance(k,str) for k in seats):
+        return False
+    with pool.connection() as conn:
+        return conn.execute("""select 1 from tickets where show=%s and seat=any(%s)
+              and (state in ('used','paid','refunding') or (state='held' and until>%s))
+              limit 1""",(show,seats,time.time())).fetchone() is not None

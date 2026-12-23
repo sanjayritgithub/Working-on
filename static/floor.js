@@ -24,10 +24,15 @@ function selectZone(id) {
   drawZones();
 }
 function quantity(step) {
-  qty = Math.max(1, Math.min(6, qty + step, state?.remaining[zone] ?? 6));
+  qty = Math.max(1, Math.min(20, qty + step, state?.remaining[zone] ?? 20));
   drawZones();
 }
 function drawZones() {
+  syncProtection();
+  for(const b of document.querySelectorAll('button[data-zone]')){
+    const item=e.seats[b.dataset.zone],label=b.querySelector('span');
+    if(item&&label)label.textContent=money(window.v5Price(item.price));
+  }
   world?.color(busy, zone ? [zone] : []);
   el("next").hidden = true;
   if (!el("blockName")) return;
@@ -40,7 +45,7 @@ function drawZones() {
     });
   el("blockName").textContent = zone || "Choose your block";
   el("blockInfo").textContent = zone
-    ? money(e.seats[zone].price) + " per pass · " + n + " available"
+    ? money(window.v5Price(e.seats[zone].price)) + " per pass · " + n + " available"
     : "Tap a coloured area to check availability.";
   el("quantity").textContent = qty;
   el("zones").querySelector(".stepper").hidden = !zone;
@@ -100,6 +105,7 @@ function inspectSeat(id) {
   if (busy.has(id)) return notify("Already reserved");
   focusId = id;
   showView(id);
+  updatePeek();
   picker();
   const b = el("strip").querySelector(".focused");
   if (b) el("strip").scrollLeft = b.offsetLeft - el("strip").clientWidth / 2;
@@ -112,7 +118,7 @@ function swapSeat() {
 function toggleFocus() {
   if (!focusId || busy.has(focusId)) return;
   if (picks.includes(focusId)) picks = picks.filter((x) => x !== focusId);
-  else if (picks.length < 6) picks.push(focusId);
-  else return notify("Maximum six");
+  else if (picks.length < 20) picks.push(focusId);
+  else return notify("Maximum 20");
   draw();
 }

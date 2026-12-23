@@ -64,7 +64,7 @@ let walletVersion = 0;
 
 let actionInProgress = false;
 
-const MAX_SEATS = 6;
+const MAX_SEATS = 20;
 
 const DEFAULT_ZOOM = 0.5;
 
@@ -228,6 +228,41 @@ function updateMiniMapVisibility() {
    BOOKING BUTTON STATE
    ========================================================== */
 
+let lastSelection='', protectionTimer, protectionClock, protectionQueue=Promise.resolve();
+function syncProtection(){
+  if(!e||bookingInProgress)return;
+  const ids=e.model?[...picks]:[], show=e.id;
+  const block=!e.model&&zone?{zone,quantity:qty}:null;
+  const key=ids.length||block?JSON.stringify([show,ids,block]):'';
+  if(key===lastSelection)return;
+  lastSelection=key;
+  clearTimeout(protectionTimer);clearInterval(protectionClock);
+  const label=el('protection');
+  label.hidden=!key;
+  label.textContent='Checking availability…';
+  protectionTimer=setTimeout(()=>{
+    protectionQueue=protectionQueue.then(async()=>{
+      if(key!==lastSelection||bookingInProgress||show!==e?.id)return;
+      const start=Date.now();
+      try{
+        const r=await api('preview',{show,seats:ids,...block});
+        if(!key||key!==lastSelection||show!==e?.id)return;
+        clearInterval(protectionClock);
+        const tick=()=>{
+          const left=Math.ceil((start+r.seconds*1000-Date.now())/1000);
+          label.textContent=left>0?'Protected · '+left+'s':'Unprotected · hold to confirm';
+          if(left<=0)clearInterval(protectionClock);
+        };
+        protectionClock=setInterval(tick,1000);tick();
+      }catch{
+        if(key===lastSelection&&show===e?.id){
+          label.textContent='Unprotected · hold to confirm';
+          await refresh().catch(()=>{});
+        }
+      }
+    });
+  },180);
+}
 function updateReserveButton() {
   const reserve = el("reserve");
 
@@ -328,6 +363,15 @@ async function refresh() {
     removedSeats.length &&
     !bookingInProgress
   ) {
+    if([1,2].includes(e.model)){
+      el('party').value=String(picks.length+removedSeats.length);
+      window.updateCinema?.();
+      const alternative=el('automaticGroup');
+      if(!alternative.disabled){
+        notify('Seat unavailable. '+alternative.textContent);
+        return result;
+      }
+    }
     notify(
       removedSeats.join(", ") +
       " became unavailable."
@@ -752,7 +796,7 @@ function seatMode(on, id) {
 
   viewing = Boolean(on);
 
-  manualMap = false;
+  manualMap = !on;
 
   if (el("cameraBar")) {
     el("cameraBar").hidden =
@@ -963,7 +1007,7 @@ function showView(id) {
     el("view").textContent =
       id +
       " · " +
-      money(seat.price) +
+      money(window.v5Price(seat.price)) +
       " · SIMULATED VIEW";
   }
 
@@ -1079,7 +1123,7 @@ function pick(id) {
 
   if (picks.length >= MAX_SEATS) {
     return notify(
-      "Maximum six seats"
+      "Maximum 20 seats"
     );
   }
 
@@ -1219,7 +1263,7 @@ async function hold() {
     picks.length > MAX_SEATS
   ) {
     return notify(
-      "Maximum six seats"
+      "Maximum 20 seats"
     );
   }
 
@@ -1258,6 +1302,7 @@ async function hold() {
 
   try {
     const reservation = await api("hold", {
+      ...(e.model?{quote:picks.reduce((n,id)=>n+window.v5Price(e.seats[id].price),0)}:{quote:qty*window.v5Price(e.seats[zone].price)}),
       ...(
         e.model
           ? {
@@ -1932,7 +1977,7 @@ async function splitDemo(batch) {
    ========================================================== */
 
 window.seatFeed = () => {
-  return e?.id;
+  return document.body.classList.contains('book')?e?.id:null;
 };
 
 window.seatRefresh = () => {

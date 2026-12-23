@@ -181,3 +181,60 @@ body.book #modes[hidden]{display:none}
 #future5 a{color:#65e4bd;text-decoration:none}
 #future5 a:first-child{color:white;font-weight:700}
 .searching #future5{display:none}
+.filmCard .poster{aspect-ratio:2/3}
+.filmCard .tileArt{inset:-2% -29%}
+.filmCard .poster img.coverPhoto{object-position:center}
+.playPanel{padding:14px 0;border-block:1px solid #ffffff18}
+.playPanel summary{color:#f5f7fa;cursor:pointer;font-weight:650}
+.playPanel a{color:#65e4bd;display:inline-block;padding:12px 0}
+.playPanel blockquote{margin:8px 0;padding:14px;background:#ffffff08;border-radius:12px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.playPanel b{display:block;margin-bottom:5px;color:#ffcf8e}
+
+.filters6,.castStrip{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.filters6{margin:1rem 0;font-size:.9rem;color:#c2c6d4}
+.filters6 input{accent-color:#8b5cf6;width:auto}
+.filters6 select,.playPanel select{color:#f5f7fa;background:#15171f;padding:11px;border-radius:10px;border:1px solid #454854}
+body .castStrip img{float:none;width:54px;height:54px;object-fit:cover;border-radius:50%;margin:0}
+#protection{color:#92ebce;font-size:.8rem}
+@media(max-width:760px){body #bar{bottom:env(safe-area-inset-bottom,0px);flex-wrap:wrap}#protection{width:100%}#peek img{max-height:14vh;object-fit:contain}}
+
+/* One interactive canvas stays in view while the seating plan scrolls. */
+body:not(.book) #liveStage{display:none}
+body.book #liveStage,body.book #booking,body.book #plan{min-width:0}
+body.book #peek{top:0;margin:0 auto 12px;width:fit-content;max-width:100%;justify-content:center}
+body.book #peek button{padding:4px 10px;min-width:36px;white-space:normal}
+#prev7,#next7{font-size:24px}
+#fold7{margin:6px 0 12px}
+#backPreview{display:none!important}
+.lite7{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.lite7 input{width:auto;accent-color:#ff365f}
+body.book #map{overscroll-behavior-x:contain}
+body.book #seatShortcuts{flex-wrap:nowrap;overflow-x:auto;max-width:100%}
+@media(min-width:1050px){
+ body.book.viewing main{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(360px,1fr);gap:12px 20px;width:min(96%,1760px);align-items:start}
+ body.book.viewing main>*{grid-column:1/-1}
+ body.book.viewing main #liveStage{grid-column:1;position:sticky;top:10px;align-self:start}
+ body.book.viewing main #booking{grid-column:2;padding:0;margin:0}
+ body.book.viewing #hero:not(:fullscreen):not(.immersive){height:clamp(280px,54dvh,700px)}
+ body.book.viewing #booking .line,body.book.viewing #extras{display:flex;flex-wrap:wrap;gap:8px}
+ body.book.viewing #booking :is(button,input,select){max-width:100%;white-space:normal}
+ body.book.viewing #map{max-height:54vh}
+ body.book.viewing #bar{padding:12px}
+ body.book.viewing #bar #reserve{flex:1 1 100%}
+}
+@media(max-width:1049px){
+ body.book.viewing #liveStage{position:sticky;top:0;background:#08090d;z-index:19}
+ body.viewing #hero:not(:fullscreen):not(.immersive){height:clamp(155px,31svh,340px);min-height:0;margin:0;border-radius:12px}
+ body.viewing #liveStage #seatRail{display:none}
+ body.viewing #liveStage #inspector{display:none}
+ body.viewing #liveStage #mobileTools{display:block;margin:3px auto;min-height:34px}
+ body.viewing #liveStage #cameraBar:not(.shown){display:none}
+ body.viewing #hero:not(:fullscreen):not(.immersive) :is(.povCompass,.svTools,#controls){display:none!important}
+ body.book #plan,body.book #map,body.book #map button{scroll-margin-top:40svh}
+ body.book #peek{position:static}
+ body.book #peek button{font-size:13px;padding:2px 6px}
+ body.book #bar{bottom:0;margin:0;padding:8px 8px max(8px,env(safe-area-inset-bottom))}
+ #views{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
+ #views button{flex:0 0 84%;scroll-snap-align:start}
+}
+@media(max-height:530px){body.book.viewing #liveStage{position:relative}}

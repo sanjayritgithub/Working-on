@@ -1,0 +1,33 @@
+name: seatverse-benchmark
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: disposable
+      POSTGRES_DB: seatverse_test
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD","pg_isready","-U","postgres","-d","seatverse_test"]
+      interval: 2s
+      retries: 30
+    networks: [isolated]
+  cache:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 2s
+      retries: 30
+    networks: [isolated]
+  bench:
+    build: .
+    depends_on:
+      db: {condition: service_healthy}
+      cache: {condition: service_healthy}
+    environment:
+      SV_EMPTY_TEST_DB: postgresql://postgres:disposable@db:5432/seatverse_test
+      SV_TEST_REDIS: redis://cache:6379/0
+    command: ["sh","-ec","python load_check.py && DATABASE_URL=$$SV_EMPTY_TEST_DB REDIS_URL=$$SV_TEST_REDIS python readiness.py services && python -m unittest -q test_booking test_commerce test_v6"]
+    networks: [isolated]
+networks:
+  isolated:
+    internal: true

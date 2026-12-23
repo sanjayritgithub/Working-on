@@ -3,8 +3,9 @@
  let options={venues:{},pricing:{}},lastCity;
  window.v5Asset=path=>options.media&&options.media.startsWith('https://')?options.media.replace(/\/$/,'')+path:path;
  window.v5Price=price=>{
-   const p=options.pricing;
-   return (p.code&&id('offerCode').value.trim().toUpperCase()===p.code?Math.floor(price*(100-p.percent)/100):price)+(p.fee||0)+(p.tax||0);
+   const p=state?.pricing||options.pricing;
+   const discount=Math.max(state?.automatic||0,p.code&&id('offerCode').value.trim().toUpperCase()===p.code?p.percent:0);
+   return Math.floor(price*(100-discount)/100)+(p.fee||0)+(p.tax||0);
  };
  id('offerCode').oninput=()=>draw();
  fetch('/discover/options').then(r=>r.json()).then(data=>{

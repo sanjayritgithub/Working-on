@@ -23,11 +23,11 @@
     <nav id="tabs"></nav>
     <nav id="sportsMenu" hidden aria-label="Sports categories"></nav>
     <div id="modes" hidden><small id="bookingSteps">01 &nbsp; Seats &nbsp; / &nbsp; 02 &nbsp; Review &nbsp; / &nbsp; 03 &nbsp; Payment</small>
-      <button id="two" onclick="manualMap=true;seatMode(false)">2D map</button
+      <label class="lite7"><input type="checkbox" id="lite7"> Data saver · 2D</label><button id="two" onclick="manualMap=true;seatMode(false)">2D map</button
       ><button id="three" onclick="seatMode(true)">3D view</button
       ><button onclick="home()">Exit booking</button>
     </div>
-    <section id="hero">
+    <div id="liveStage"><section id="hero">
       <div id="pitch" hidden></div>
       <div id="scene"></div>
       <div id="cinemaTools" role="group" aria-label="Camera">
@@ -73,10 +73,10 @@
 </div>
 <button id="mobileTools" aria-controls="cameraBar" aria-expanded="false">Camera controls</button>
 <section id="inspector" hidden></section>
-    <div id="browse"><a id="resume5" hidden>Continue booking →</a>
+    </div><div id="browse"><a id="resume5" hidden>Continue booking →</a>
       <section id="spotlight" hidden aria-label="Featured shows"></section>
-      <div class="promise">Experience your seat before you book it.</div>
-      <section id="local5"><button id="near5">Nearby theatres</button><span id="offers5"></span><div id="places5"></div></section><div id="soon5"></div><h2 id="upcoming" hidden></h2><section id="partnerShows"></section><div id="shelves"></div>
+      <div class="promise">See your view before you book your seat.</div>
+      <div class="filters6"><select id="language6" aria-label="Filter movies by original language"><option value="">All languages</option><option value="kn">Kannada</option><option value="hi">Hindi</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="en">English</option></select><label><input type="checkbox" id="save6"> Reduce image downloads</label></div><section id="local5"><button id="near5">Nearby theatres</button><span id="offers5"></span><div id="places5"></div></section><div id="soon5"></div><h2 id="upcoming" hidden></h2><section id="partnerShows"></section><div id="shelves"></div>
     </div>
     <div id="booking" hidden>
       <div class="line">
@@ -85,8 +85,8 @@
       </div>
       <details id="loungeTools"><summary>Cinema atmosphere</summary><label><input type="checkbox" id="crowd"> Simulated audience</label><label><input type="checkbox" id="ambience"> Stereo ambience</label><label><input type="checkbox" id="project"> Play teaser on screen</label></details><div id="times"></div>
       <section id="zones" hidden></section>
-      <section id="plan">
-        <aside id="peek" hidden><button id="peekJump"><img alt=""><strong></strong></button><button id="peekClose" aria-label="Hide preview">×</button></aside>
+      <section id="plan"><button type="button" id="fold7" aria-controls="map" aria-expanded="true">Collapse map</button>
+        <aside id="peek" hidden><button id="prev7" aria-label="Previous selected seat">‹</button><button id="peekJump"><strong></strong></button><button id="next7" aria-label="Next selected seat">›</button><button id="flat7">2D</button></aside>
         <button id="backPreview" type="button">↑ Back to 3D view</button>
         <div class="line">
           <label
@@ -100,10 +100,10 @@
               <option>3</option>
               <option>4</option>
               <option>5</option>
-              <option>6</option>
+              <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option>
             </select></label
           >
-          <label>Preference<select id="preference"><option value="view">Best view</option><option value="value">Best value</option><option value="couple">Couple · 2</option><option value="family">Family · 4</option><option value="accessible">Wheelchair space</option><option value="aisle">Aisle</option><option value="centre">Centre</option><option value="clear">No limited-view flags</option></select></label>
+          <label>Preference<select id="preference"><option value="view">Best view</option><option value="premium">Premium or VIP</option><option value="value">Best value</option><option value="couple">Couple · 2</option><option value="family">Family · 4</option><option value="accessible">Wheelchair space</option><option value="aisle">Aisle</option><option value="centre">Centre</option><option value="clear">No limited-view flags</option></select></label>
 <input id="groupBudget" type="number" min="1" placeholder="Group budget ₹" aria-label="Total ticket budget excluding extras">
 <button id="automaticGroup" onclick="studio.together()">Suggest best seats</button
           ><select
@@ -133,7 +133,7 @@
         >
       </div>
       <div id="bar" class="line">
-        <details id="bill"><summary><span id="summary" aria-live="polite"></span></summary><div id="billItems"></div></details><strong id="viewWarning" hidden></strong><button id="preview" onclick="previewChoice()">View from seat</button
+        <small id="protection" hidden></small><details id="bill"><summary><span id="summary" aria-live="polite"></span></summary><div id="billItems"></div></details><strong id="viewWarning" hidden></strong><button id="preview" onclick="previewChoice()">View from seat</button
         ><button class="primary" id="reserve" onclick="hold()">
           Hold & review
         </button>
